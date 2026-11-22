@@ -44,6 +44,22 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   testTitle(test:any):string {
     return this.language.content(test?.exam?.title, test?.exam?.titleHi ?? test?.exam?.titleHindi);
   }
+  displayStartTime(value: unknown): string {
+    if (typeof value !== 'string' || !value.trim()) return '09:00 AM';
+    const time = value.trim();
+    const twelveHourTime = time.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+    if (twelveHourTime) {
+      return `${String(Number(twelveHourTime[1]) % 12 || 12).padStart(2, '0')}:${twelveHourTime[2]} ${twelveHourTime[3].toUpperCase()}`;
+    }
+
+    const twentyFourHourTime = time.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (!twentyFourHourTime) return time;
+    const hour = Number(twentyFourHourTime[1]);
+    const minute = Number(twentyFourHourTime[2]);
+    if (hour > 23 || minute > 59) return time;
+    const period = hour >= 12 ? 'PM' : 'AM';
+    return `${String(hour % 12 || 12).padStart(2, '0')}:${twentyFourHourTime[2]} ${period}`;
+  }
   countdown(start:string){const ms=Math.max(0,+new Date(start)-this.now);const s=Math.floor(ms/1000);const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60),sec=s%60;return d?`${d}d ${h}h ${m}m`:`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;}
   slotStart(test:any){ if (test.exam?.startTime) return test.exam.startTime; const date=new Date(test.date); const [h,m]=String(test.time||'09:00').split(':').map(Number); date.setHours(h||0,m||0,0,0); return date.toISOString(); }
   hasQuestions(test:any){ return !!(test.exam?.questionUids?.length); }

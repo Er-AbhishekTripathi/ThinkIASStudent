@@ -134,6 +134,20 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
   activePlanIds = signal<string[]>([]);
   completedTestsCount = signal<number>(0);
   totalTestsCount = signal<number>(0);
+  prelimsTestsCount = signal<number>(0);
+  mainsTestsCount = signal<number>(0);
+  prelimsTestSeriesCount = signal<number>(0);
+  mainsTestSeriesCount = signal<number>(0);
+  managedTestsCount = computed(() => {
+    const type = this.currentUser()?.type;
+    return (type === 'pre' || type === 'combo' ? this.prelimsTestsCount() : 0) +
+      (type === 'mains' || type === 'combo' ? this.mainsTestsCount() : 0);
+  });
+  testSeriesCount = computed(() => {
+    const type = this.currentUser()?.type;
+    return (type === 'pre' || type === 'combo' ? this.prelimsTestSeriesCount() : 0) +
+      (type === 'mains' || type === 'combo' ? this.mainsTestSeriesCount() : 0);
+  });
   totalStudentsCount = signal<number>(0);
   totalResultsCount = signal<number>(0);
   
@@ -243,6 +257,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     
     this.testService.getUpcomingTests().subscribe({
       next: (tests) => {
+        this.prelimsTestsCount.set(tests.length);
         this.upcomingTests.set(filterUpcomingTests(tests));
       },
       error: (error) => {
@@ -269,6 +284,10 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   loadLiveTests() {
     this.loadSeriesExams('mains');
+    this.testService.getMainsTests().subscribe({
+      next: tests => this.mainsTestsCount.set(tests.length),
+      error: error => console.error('Error loading mains test count:', error)
+    });
     this.liveTestService.getAllStudentTests().subscribe({
       next: (response) => {
         const tests = (response.data || []).filter((test) => test.status !== 'expired').slice(0, 3);
@@ -283,7 +302,9 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     const path = kind === 'pre' ? 'prelims-ts' : 'mains-ts';
     this.http.get<any>(`${environment.apiUrl}/${path}/student/all`).subscribe({
       next: response => {
-        const exams = (response.data || []).flatMap((series: any) =>
+        const series = response.data || [];
+        (kind === 'pre' ? this.prelimsTestSeriesCount : this.mainsTestSeriesCount).set(series.length);
+        const exams = series.flatMap((series: any) =>
           (series.testDates || [])
             .filter((slot: any) => !!slot.exam)
             .map((slot: any) => ({

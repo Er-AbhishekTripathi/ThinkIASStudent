@@ -45,7 +45,6 @@
 </i> {{item.testDates.length}} tests</span>
 </div>
 <h2>{{seriesText(item, 'name')}}</h2>
-<p class="description">{{seriesText(item, 'description')}}</p>
 <div class="date-range">
 <i class="fas fa-calendar-days">
 </i>
@@ -59,14 +58,30 @@
 </details>
 <ul class="exam-list">
 <li *ngFor="let test of item.testDates" [class.today]="isToday(test)">
+<div class="exam-main">
+<div class="exam-date-heading">
+<span class="exam-date-icon"><i class="fas fa-calendar-day"></i></span>
 <div>
-<strong>{{testTitle(test) || (test.date | date:'dd MMM yyyy')}}</strong>
+<span class="field-label">Date</span>
+<strong>{{test.date | date:'dd MMM yyyy'}}</strong>
+</div>
 <span class="today-tag" *ngIf="isToday(test)">Today</span>
-<small>{{test.date | date:'dd MMM yyyy'}} · {{test.time}} · {{test.duration}} minutes</small>
-<small class="countdown" *ngIf="!test.result && waiting(test)">Starts in {{countdown(slotStart(test))}}</small>
-<small *ngIf="test.result">Score {{test.result.score}}/{{test.result.totalMarks}} ({{test.result.percentage | number:'1.0-1'}}%)</small>
+</div>
+<div class="exam-info-row">
+<div class="exam-details">
+<span>
+<i class="fas fa-clock"></i>
+<small>Exam Start Time</small>
+<b>{{displayStartTime(test.time)}}</b>
+</span>
+<span>
+<i class="fas fa-hourglass-half"></i>
+<small>Exam Duration</small>
+<b>{{test.duration || 120}} minutes</b>
+</span>
 </div>
 <div class="exam-actions">
+<small class="countdown" *ngIf="!test.result && waiting(test)">Starts in {{countdown(slotStart(test))}}</small>
 <button *ngIf="test.result" type="button" class="view-result" (click)="viewResult(test)">
 <i class="fas fa-chart-simple">
 </i> View result</button>
@@ -78,6 +93,9 @@
 <span *ngIf="!test.result && !waiting(test) && !canStart(test) && hasQuestions(test)" class="closed-tag">
 <i class="fas fa-lock">
 </i> Window closed</span>
+</div>
+</div>
+<small *ngIf="test.result">Score {{test.result.score}}/{{test.result.totalMarks}} ({{test.result.percentage | number:'1.0-1'}}%)</small>
 </div>
 </li>
 </ul>

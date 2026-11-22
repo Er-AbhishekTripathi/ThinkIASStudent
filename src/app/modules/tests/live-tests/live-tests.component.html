@@ -1,8 +1,13 @@
 
-<div class="live-tests-container" [class.mains-page]="testKind === 'mains'">
-  <div class="header">
+<div class="live-tests-container" [class.mains-page]="testKind === 'mains'" [class.admin-page]="isAdmin">
+  <div class="header" [class.student-header]="!isAdmin">
     <div class="header-copy">
-      <h1>{{ isAdmin ? 'Manage Tests' : (testKind === 'mains' ? 'Mains Test' : 'Prelims Tests') }}</h1>
+      <span *ngIf="!isAdmin" class="page-eyebrow">{{ testKind === 'mains' ? 'MAINS PREPARATION' : 'PRELIMS PREPARATION' }}</span>
+      <h1>{{ isAdmin ? 'Manage Tests' : (testKind === 'mains' ? 'Mains Tests' : 'Prelims Tests') }}</h1>
+      <p *ngIf="!isAdmin">Attempt scheduled tests, track availability and review your progress.</p>
+    </div>
+    <div *ngIf="!isAdmin" class="header-mark" aria-hidden="true">
+      <mat-icon>{{ testKind === 'mains' ? 'edit_note' : 'bolt' }}</mat-icon>
     </div>
     <button *ngIf="isAdmin" mat-raised-button color="primary" (click)="openCreateTestDialog()">
       <mat-icon>add</mat-icon>

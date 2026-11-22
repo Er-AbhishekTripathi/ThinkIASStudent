@@ -52,6 +52,12 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/dashboard/dashboard.component').then(m => m.DashboardComponent),
     canActivate: [authGuard]
   },
+  {
+    path: 'test-center',
+    loadComponent: () => import('./modules/tests/test-hub/test-hub.component').then(m => m.TestHubComponent),
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'student' }
+  },
   { 
     path: 'prelims-tests', 
     loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent),

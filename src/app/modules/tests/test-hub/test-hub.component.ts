@@ -1,0 +1,293 @@
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { Test, TestService } from '../../../shared/services/test.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { AuthService } from '../../../shared/services/auth.service';
+import { environment } from '../../../../environment/environment';
+
+type ExamStage = 'pre' | 'mains';
+type ScheduleStatus = 'upcoming' | 'available' | 'completed' | 'closed';
+
+interface SeriesTestSlot {
+  date: string;
+  time?: string;
+  duration?: number;
+  exam?: {
+    _id?: string;
+    startTime?: string;
+    questionUids?: string[];
+  };
+  window?: {
+    canTake?: boolean;
+    waiting?: boolean;
+  };
+  result?: {
+    score: number;
+    totalMarks: number;
+    percentage: number;
+    _id?: string;
+  };
+}
+
+interface StudentTestSeries {
+  _id: string;
+  name: string;
+  nameHi?: string;
+  nameHindi?: string;
+  intro?: string;
+  introHi?: string;
+  startDate: string;
+  endDate: string;
+  testDates: SeriesTestSlot[];
+  stage: ExamStage;
+}
+
+interface TestHubTest extends Test {
+  stage: ExamStage;
+  titleHi?: string;
+  descriptionHi?: string;
+  questionUids?: string[];
+  marksPerQuestion?: number;
+  negativeMarks?: number;
+  canTake?: boolean;
+  reopened?: boolean;
+}
+
+@Component({
+  selector: 'app-test-hub',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, TranslatePipe],
+  templateUrl: './test-hub.component.html',
+  styleUrl: './test-hub.component.css'
+})
+export class TestHubComponent implements OnInit, OnDestroy {
+  private readonly authService = inject(AuthService);
+  private readonly testService = inject(TestService);
+  private readonly http = inject(HttpClient);
+  readonly currentUser = this.authService.currentUser;
+
+  readonly heroEyebrow = computed(() => {
+    const type = this.currentUser()?.type;
+    if (type === 'combo') return 'PRELIMS & MAINS PREPARATION';
+    if (type === 'mains') return 'MAINS PREPARATION';
+    return 'PRELIMS PREPARATION';
+  });
+
+  readonly series = signal<StudentTestSeries[]>([]);
+  readonly tests = signal<TestHubTest[]>([]);
+  readonly seriesSearch = signal('');
+  readonly seriesFilter = signal<'all' | ScheduleStatus>('all');
+  readonly filteredSeries = computed(() => {
+    const query = this.seriesSearch().trim().toLocaleLowerCase();
+    const filter = this.seriesFilter();
+    return this.series().filter(item => {
+      const text = `${item.name} ${item.nameHi || ''} ${item.nameHindi || ''}`.toLocaleLowerCase();
+      return (!query || text.includes(query)) &&
+        (filter === 'all' || this.seriesStatus(item) === filter);
+    });
+  });
+  readonly loading = signal(true);
+  readonly loadErrors = signal<string[]>([]);
+  readonly now = signal(Date.now());
+  private pendingRequests = 0;
+  private clock: ReturnType<typeof setInterval> | null = null;
+
+  ngOnInit(): void {
+    this.clock = setInterval(() => this.now.set(Date.now()), 1000);
+    const userType = this.currentUser()?.type;
+    const stages: ExamStage[] = userType === 'combo'
+      ? ['pre', 'mains']
+      : userType === 'pre' || userType === 'mains'
+        ? [userType]
+        : [];
+
+    this.pendingRequests = stages.length * 2;
+    if (!this.pendingRequests) {
+      this.loading.set(false);
+      return;
+    }
+
+    stages.forEach(stage => {
+      this.loadTests(stage);
+      this.loadTestSeries(stage);
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.clock) clearInterval(this.clock);
+  }
+
+  testsFor(stage: ExamStage): TestHubTest[] {
+    return this.tests()
+      .filter(test => test.stage === stage)
+      .sort((first, second) => new Date(first.startTime).getTime() - new Date(second.startTime).getTime());
+  }
+
+  seriesFor(stage: ExamStage): StudentTestSeries[] {
+    return this.series()
+      .filter(item => item.stage === stage)
+      .sort((first, second) => new Date(first.startDate).getTime() - new Date(second.startDate).getTime());
+  }
+
+  testRoute(stage: ExamStage): string {
+    return stage === 'pre' ? '/prelims-tests' : '/mains-tests';
+  }
+
+  seriesRoute(stage: ExamStage): string {
+    return stage === 'pre' ? '/prelims-test-series' : '/mains-test-series';
+  }
+
+  testQuestionCount(test: TestHubTest): number {
+    return test.questionUids?.length || test.totalQuestions || test.questions?.length || 0;
+  }
+
+  testTotalMarks(test: TestHubTest): number {
+    return test.totalMarks || (test.marksPerQuestion || 0) * this.testQuestionCount(test);
+  }
+
+  testStatus(test: TestHubTest): ScheduleStatus {
+    if (test.submitted) return 'completed';
+    if (this.canStartTest(test)) return 'available';
+    if (new Date(test.startTime).getTime() > this.now()) return 'upcoming';
+    return 'closed';
+  }
+
+  canStartTest(test: TestHubTest): boolean {
+    if (test.submitted || !test.startTime) return false;
+    const now = this.now();
+    const start = new Date(test.startTime).getTime();
+    const end = new Date(test.reopenUntil || test.endTime || '').getTime();
+    if (Number.isFinite(end) && now > end) return false;
+    if (test.canTake) return true;
+    if (!Number.isFinite(end)) return false;
+    if (test.reopened || test.reopenUntil) return now <= end;
+    return now >= start && now <= end;
+  }
+
+  seriesStatus(item: StudentTestSeries): ScheduleStatus {
+    const now = new Date(this.now());
+    const start = new Date(item.startDate);
+    const end = new Date(item.endDate);
+    if (this.isBeforeToday(end, now)) return 'completed';
+    if (this.isAfterToday(start, now)) return 'upcoming';
+    return 'available';
+  }
+
+  slotStatus(slot: SeriesTestSlot): ScheduleStatus {
+    if (slot.result) return 'completed';
+    if (this.canStartSlot(slot)) return 'available';
+    if (this.slotStart(slot) > this.now()) return 'upcoming';
+    return 'closed';
+  }
+
+  canStartSlot(slot: SeriesTestSlot): boolean {
+    return !slot.result && !!slot.exam && !!slot.exam.questionUids?.length && !!slot.window?.canTake;
+  }
+
+  slotStart(slot: SeriesTestSlot): number {
+    if (slot.exam?.startTime) return new Date(slot.exam.startTime).getTime();
+    const date = new Date(slot.date);
+    const [hour, minute] = String(slot.time || '09:00').split(':').map(Number);
+    date.setHours(hour || 0, minute || 0, 0, 0);
+    return date.getTime();
+  }
+
+  waiting(slot: SeriesTestSlot): boolean {
+    return !slot.result && (!!slot.window?.waiting || this.slotStart(slot) > this.now());
+  }
+
+  isToday(date: string): boolean {
+    return new Date(date).toDateString() === new Date(this.now()).toDateString();
+  }
+
+  displayStartTime(value?: string): string {
+    const time = value?.trim() || '09:00';
+    const twelveHourTime = time.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+    if (twelveHourTime) {
+      return `${String(Number(twelveHourTime[1]) % 12 || 12).padStart(2, '0')}:${twelveHourTime[2]} ${twelveHourTime[3].toUpperCase()}`;
+    }
+
+    const twentyFourHourTime = time.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (!twentyFourHourTime) return time;
+    const hour = Number(twentyFourHourTime[1]);
+    const minute = Number(twentyFourHourTime[2]);
+    if (hour > 23 || minute > 59) return time;
+    return `${String(hour % 12 || 12).padStart(2, '0')}:${twentyFourHourTime[2]} ${hour >= 12 ? 'PM' : 'AM'}`;
+  }
+
+  countdown(startTime: string | Date | number): string {
+    const start = new Date(startTime).getTime();
+    if (!Number.isFinite(start)) return '';
+    const seconds = Math.floor(Math.max(0, start - this.now()) / 1000);
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+    const time = [hours, minutes, remainingSeconds].map(value => String(value).padStart(2, '0')).join(':');
+    return days ? `${days}d ${time}` : time;
+  }
+
+  slotCountdown(slot: SeriesTestSlot): string {
+    return this.countdown(this.slotStart(slot));
+  }
+
+  private loadTests(stage: ExamStage): void {
+    const tests$ = stage === 'pre'
+      ? this.testService.getUpcomingTests()
+      : this.testService.getMainsTests();
+
+    tests$.subscribe({
+      next: tests => {
+        this.tests.update(current => [
+          ...current,
+          ...tests.map(test => ({ ...test, stage }))
+        ]);
+        this.finishRequest();
+      },
+      error: error => {
+        console.error(`Unable to load ${stage} tests:`, error);
+        this.loadErrors.update(errors => [...errors, `Unable to load ${stage === 'pre' ? 'Prelims' : 'Mains'} tests.`]);
+        this.finishRequest();
+      }
+    });
+  }
+
+  private loadTestSeries(stage: ExamStage): void {
+    const path = stage === 'pre' ? 'prelims-ts' : 'mains-ts';
+    this.http.get<{ data: Omit<StudentTestSeries, 'stage'>[] }>(`${environment.apiUrl}/${path}/student/all`).subscribe({
+      next: response => {
+        this.series.update(current => [
+          ...current,
+          ...response.data.map(item => ({ ...item, stage }))
+        ]);
+        this.finishRequest();
+      },
+      error: error => {
+        console.error(`Unable to load ${stage} test series:`, error);
+        this.loadErrors.update(errors => [...errors, `Unable to load ${stage === 'pre' ? 'Prelims' : 'Mains'} test series.`]);
+        this.finishRequest();
+      }
+    });
+  }
+
+  private finishRequest(): void {
+    this.pendingRequests -= 1;
+    if (this.pendingRequests === 0) this.loading.set(false);
+  }
+
+  private isBeforeToday(date: Date, today: Date): boolean {
+    return date.getFullYear() < today.getFullYear() ||
+      (date.getFullYear() === today.getFullYear() && date.getMonth() < today.getMonth()) ||
+      (date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() < today.getDate());
+  }
+
+  private isAfterToday(date: Date, today: Date): boolean {
+    return date.getFullYear() > today.getFullYear() ||
+      (date.getFullYear() === today.getFullYear() && date.getMonth() > today.getMonth()) ||
+      (date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() > today.getDate());
+  }
+}

@@ -15,7 +15,8 @@
   <ng-container *ngIf="!loading() && currentUser()?.role === 'student'">
     <section class="dashboard-quick-stats" *ngIf="activePlanIds().length > 0">
       <a class="quick-stat-link" routerLink="/prelims-results"><mat-icon>task_alt</mat-icon><span><strong>{{ completedTestsCount() }}</strong>{{ 'Tests completed' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
-      <a class="quick-stat-link" routerLink="/prelims-tests"><mat-icon>event</mat-icon><span><strong>{{ upcomingTests().length }}</strong>{{ 'Upcoming tests' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
+      <a class="quick-stat-link" routerLink="/test-center"><mat-icon>quiz</mat-icon><span><strong>{{ managedTestsCount() }}</strong>{{ 'Manage Tests' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
+      <a class="quick-stat-link" routerLink="/test-center"><mat-icon>library_books</mat-icon><span><strong>{{ testSeriesCount() }}</strong>{{ 'Test Series' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
       <a class="quick-stat-link" routerLink="/prelims-results"><mat-icon>insights</mat-icon><span><strong>{{ recentResults().length }}</strong>{{ 'Recent results' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
     </section>
     <section *ngIf="hasUpcomingSeriesExams()" class="stats-grid">
@@ -107,7 +108,7 @@
       </div>
     </section>
     <section class="upcoming-tests-panel" *ngIf="upcomingTests().length">
-      <div class="section-heading"><div><span class="section-kicker">{{ 'NEXT UP' | t }}</span><h2>{{ 'Upcoming Tests' | t }}</h2></div><a routerLink="/prelims-tests">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
+      <div class="section-heading"><div><span class="section-kicker">{{ 'NEXT UP' | t }}</span><h2>{{ 'Upcoming Tests' | t }}</h2></div><a routerLink="/test-center">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
       <div class="upcoming-test-list"><article *ngFor="let test of upcomingTests()"><div class="upcoming-icon"><mat-icon>quiz</mat-icon></div><div class="upcoming-copy"><h3>{{ test.title }}</h3><p>{{ test.startTime | date:'dd MMM yyyy, hh:mm a' }}</p></div><span class="upcoming-duration">{{ test.duration }} min</span></article></div>
     </section>
     <section class="recent-results" *ngIf="recentResults().length">

@@ -37,7 +37,7 @@
 .hero-compass { display: grid; place-items: center; width: 68px; height: 68px; border: 1px solid rgba(255,255,255,.3); border-radius: 50%; color: #d8f2e1; transform: rotate(-10deg); }
 .hero-compass mat-icon { font-size: 32px; width: 32px; height: 32px; }
 
-.dashboard-quick-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 26px; }
+.dashboard-quick-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; margin-bottom: 26px; }
 .quick-stat-link { display: flex; align-items: center; gap: 14px; padding: 17px 20px; border: 1px solid #e0e8ee; border-radius: 14px; color: inherit; background: #fff; box-shadow: 0 6px 18px rgba(16,42,67,.05); text-decoration: none; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .quick-stat-link:hover { transform: translateY(-3px); border-color: #9bd2b3; box-shadow: 0 13px 28px rgba(25,135,84,.12); }
 .quick-stat-link > mat-icon:first-child { color: #198754; }
