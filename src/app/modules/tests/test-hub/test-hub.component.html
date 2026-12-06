@@ -101,8 +101,7 @@
             </div>
 
             <div class="slot-action">
-              <small class="countdown" *ngIf="waiting(slot)">{{ 'Starts in' | t }} {{ slotCountdown(slot) }}</small>
-              <a [routerLink]="seriesRoute(item.stage)" *ngIf="waiting(slot)">{{ 'Open countdown' | t }}</a>
+              <small class="countdown" *ngIf="waiting(slot)">{{ slotCountdown(slot) }}</small>
               <a [routerLink]="seriesRoute(item.stage)" *ngIf="canStartSlot(slot)">{{ 'Start exam' | t }}</a>
               <span class="slot-status completed" *ngIf="slot.result">{{ 'Completed' | t }}</span>
               <span class="slot-status closed" *ngIf="!slot.result && !waiting(slot) && !canStartSlot(slot)">
@@ -123,18 +122,18 @@
     {{ 'No test series match your search or status.' | t }}
   </div>
 
-  <section class="listing-section" *ngIf="tests().length">
+  <section class="listing-section" *ngIf="availableTests().length">
     <header class="section-heading">
       <div>
         <span class="section-kicker">{{ 'PRACTICE' | t }}</span>
         <h2>{{ 'Manage Tests' | t }}</h2>
       </div>
-      <span class="item-count">{{ tests().length }} {{ 'tests' | t }}</span>
+      <span class="item-count">{{ availableTests().length }} {{ 'tests' | t }}</span>
     </header>
 
     <div class="test-grid">
       <article
-        *ngFor="let test of tests()"
+        *ngFor="let test of availableTests()"
         class="test-card"
         [class.mains-card]="test.stage === 'mains'">
         <div class="test-accent"></div>
@@ -158,7 +157,7 @@
           <div class="test-availability" [class.available]="testStatus(test) === 'available'">
             <mat-icon>{{ testStatus(test) === 'available' ? 'check_circle' : (testStatus(test) === 'upcoming' ? 'lock_clock' : 'highlight_off') }}</mat-icon>
             <span *ngIf="testStatus(test) === 'available'">{{ 'Available now' | t }}</span>
-            <span *ngIf="testStatus(test) === 'upcoming'">{{ 'Starts in' | t }} {{ countdown(test.startTime) }}</span>
+            <span class="countdown" *ngIf="testStatus(test) === 'upcoming'">{{ countdown(test.startTime) }}</span>
             <span *ngIf="testStatus(test) === 'closed'">{{ 'Exam closed' | t }}</span>
             <span *ngIf="testStatus(test) === 'completed'">{{ 'Test submitted' | t }}</span>
           </div>
@@ -181,7 +180,7 @@
     </div>
   </section>
 
-  <div class="empty-state" *ngIf="!loading() && !series().length && !tests().length && !loadErrors().length">
+  <div class="empty-state" *ngIf="!loading() && !series().length && !availableTests().length && !loadErrors().length">
     <mat-icon>event_busy</mat-icon>
     <h3>{{ 'No tests or test series available' | t }}</h3>
     <p>{{ 'New practice options will appear here when they are available.' | t }}</p>

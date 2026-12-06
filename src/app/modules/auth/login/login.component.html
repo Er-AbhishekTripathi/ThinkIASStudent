@@ -45,7 +45,10 @@
 
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>पासवर्ड / Password</mat-label>
-            <input matInput formControlName="password" type="password" placeholder="अपना पासवर्ड दर्ज करें / Enter your password" />
+            <input matInput formControlName="password" [type]="hidePassword ? 'password' : 'text'" placeholder="अपना पासवर्ड दर्ज करें / Enter your password" />
+            <button mat-icon-button matSuffix type="button" [attr.aria-label]="hidePassword ? 'Show password' : 'Hide password'" (click)="hidePassword = !hidePassword">
+              <mat-icon>{{ hidePassword ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
             <mat-error *ngIf="loginForm.get('password')?.hasError('required')">
               पासवर्ड आवश्यक है / Password is required
             </mat-error>

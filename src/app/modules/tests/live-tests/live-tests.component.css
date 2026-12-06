@@ -166,6 +166,7 @@
 .ended { color: #dc2626; font-weight: 800; }
 .availability-row { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-weight: 800; }
 .availability-row mat-icon { width: 19px; height: 19px; font-size: 19px; }
+.availability-row .countdown { color: #b45309; font-size: 18px; font-variant-numeric: tabular-nums; }
 .no-tests mat-card { padding: 38px; border: 1px solid #e0e8ee; border-radius: 16px; text-align: center; }
 
 .introduction-modal-overlay { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 20px; background: rgba(13, 43, 42, .58); backdrop-filter: blur(4px); }

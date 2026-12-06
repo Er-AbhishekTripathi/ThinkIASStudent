@@ -7,8 +7,10 @@
 <div class="test-wrapper" *ngIf="test() && !loading() && !test()?.waiting">
   <section class="proctor-consent" [class.active]="proctoring.active()">
     <video #proctorPreview muted playsinline aria-label="Your exam camera preview"></video>
-    <div><strong>{{ 'Exam monitoring' | t:'परीक्षा निगरानी' }}</strong><span>{{ proctorMessage() | t }}</span><small>{{ 'By enabling, you consent to camera/audio recording and periodic snapshots for exam integrity.' | t:'चालू करने पर आप परीक्षा की निगरानी के लिए कैमरा, ऑडियो रिकॉर्डिंग और समय-समय पर तस्वीरें लेने की सहमति देते हैं।' }}</small></div>
+    <div><strong>{{ 'Exam monitoring' | t:'परीक्षा निगरानी' }}</strong><span>{{ proctorMessage() | t }}</span><small>{{ 'By enabling, you consent to camera, microphone, or the screen you choose to share being recorded, with periodic snapshots, for exam integrity.' | t:'चालू करने पर आप परीक्षा की निगरानी के लिए कैमरा, माइक्रोफ़ोन या आपके द्वारा चुनी गई स्क्रीन की रिकॉर्डिंग और समय-समय पर तस्वीरें लेने की सहमति देते हैं।' }}</small></div>
     <button mat-raised-button color="primary" type="button" *ngIf="!proctoring.active()" [disabled]="proctoring.starting() || proctoring.pendingRecording()" (click)="enableProctoring()"><mat-icon>videocam</mat-icon> {{ 'Enable camera' | t:'कैमरा चालू करें' }}</button>
+    <button mat-raised-button color="primary" type="button" *ngIf="cameraUnavailable() && !proctoring.active()" [disabled]="proctoring.starting() || proctoring.pendingRecording()" (click)="enableScreenRecording()"><mat-icon>screen_share</mat-icon> {{ 'Share screen instead' | t:'इसके बजाय स्क्रीन शेयर करें' }}</button>
+    <button class="unmonitored" type="button" *ngIf="cameraUnavailable() && !proctoring.active()" [disabled]="proctoring.starting()" (click)="continueWithoutRecording()">{{ 'Continue without recording' | t:'रिकॉर्डिंग के बिना जारी रखें' }}</button>
   </section>
 
   <!-- Top Bar -->

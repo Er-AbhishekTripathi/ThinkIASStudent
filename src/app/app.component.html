@@ -118,7 +118,7 @@
                    class="app-sidenav">
         <mat-nav-list>
           <ng-container *ngFor="let item of navMenuItems()">
-            <a *ngIf="!item.children?.length" [routerLink]="item.path"
+            <a *ngIf="!item.children?.length" [routerLink]="item.path" [queryParams]="item.queryParams"
               routerLinkActive="active-link" class="nav-item" (click)="closeSidenavOnMobile()">
               <mat-icon class="nav-icon">{{ getMenuIcon(item) }}</mat-icon>
               <span class="nav-text">{{ item.name | t }}</span>
@@ -131,7 +131,7 @@
             </button>
             <div *ngIf="item.children?.length && isMenuExpanded(menuKey(item))" class="submenu">
               <ng-container *ngFor="let child of item.children">
-                <a *ngIf="!child.children?.length" [routerLink]="child.path"
+                <a *ngIf="!child.children?.length" [routerLink]="child.path" [queryParams]="child.queryParams"
                   routerLinkActive="active-link" class="nav-item submenu-item" (click)="closeSidenavOnMobile()">
                   <mat-icon class="nav-icon">{{ getMenuIcon(child) }}</mat-icon>
                   <span class="nav-text">{{ child.name | t }}</span>
@@ -143,7 +143,7 @@
                   <mat-icon class="expand-icon">{{ isMenuExpanded(menuKey(child, menuKey(item))) ? 'expand_less' : 'expand_more' }}</mat-icon>
                 </button>
                 <div *ngIf="child.children?.length && isMenuExpanded(menuKey(child, menuKey(item)))" class="nested-submenu">
-                  <a *ngFor="let leaf of child.children" [routerLink]="leaf.path"
+                  <a *ngFor="let leaf of child.children" [routerLink]="leaf.path" [queryParams]="leaf.queryParams"
                     routerLinkActive="active-link" class="nav-item submenu-item nested-item" (click)="closeSidenavOnMobile()">
                     <mat-icon class="nav-icon">{{ getMenuIcon(leaf) }}</mat-icon>
                     <span class="nav-text">{{ leaf.name | t }}</span>

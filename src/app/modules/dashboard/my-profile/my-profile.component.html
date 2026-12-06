@@ -18,8 +18,14 @@
   <!-- User Profile Content -->
   <div *ngIf="!loading && user" class="profile-content">
     <div class="header-section">
-      <h1 class="page-title">{{ 'My Profile' | t }}</h1>
-      <p class="page-subtitle">Manage your account information and preferences</p>
+      <div>
+        <span class="page-eyebrow">{{ 'STUDENT ACCOUNT' | t }}</span>
+        <h1 class="page-title">{{ 'My Profile' | t }}</h1>
+        <p class="page-subtitle">{{ 'Manage your account information and preferences' | t }}</p>
+      </div>
+      <div class="page-heading-mark" aria-hidden="true">
+        <mat-icon>person</mat-icon>
+      </div>
     </div>
     
     <!-- Profile Overview Card -->
@@ -37,12 +43,22 @@
             <mat-card-subtitle>{{ user.email }}</mat-card-subtitle>
             <span class="role-badge">{{ user.role }}</span>
           </div>
+          <div class="profile-header-actions">
+            <button *ngIf="!editingProfile" mat-stroked-button type="button" class="edit-profile-button" (click)="startProfileEditing()">
+              <mat-icon>edit</mat-icon>
+              {{ 'Edit Profile' | t }}
+            </button>
+            <button *ngIf="editingProfile" mat-button type="button" class="cancel-edit-button" [disabled]="updatingProfile" (click)="cancelProfileEditing()">
+              {{ 'Cancel' | t }}
+            </button>
+          </div>
         </mat-card-header>
         
         <mat-divider></mat-divider>
         
         <mat-card-content>
-          <div class="info-grid">
+          <p *ngIf="profileMessage && !editingProfile" class="success-message">{{ profileMessage }}</p>
+          <div class="info-grid" *ngIf="!editingProfile">
             <div class="info-item">
               <mat-icon class="info-icon">phone</mat-icon>
               <div class="info-content">
@@ -115,19 +131,8 @@
               </div>
             </div>
           </div>
-        </mat-card-content>
-      </mat-card>
-    </div>
 
-    <div class="edit-profile-section">
-      <mat-card class="security-card">
-        <mat-card-header>
-          <mat-card-title>Edit Profile</mat-card-title>
-          <mat-card-subtitle>Update your name, mobile number and profile picture.</mat-card-subtitle>
-        </mat-card-header>
-
-        <mat-card-content>
-          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="profile-form">
+          <form *ngIf="editingProfile" [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="profile-form">
             <div class="profile-editor-row">
               <div class="avatar-upload-box" (click)="profileImageInput.click()">
                 <img *ngIf="imagePreview; else defaultAvatar" [src]="imagePreview" alt="Profile preview" (error)="onProfileImageError()" />
@@ -145,23 +150,15 @@
               <mat-form-field appearance="outline">
                 <mat-label>Full Name</mat-label>
                 <input matInput formControlName="fullName" />
-                <mat-error *ngIf="profileForm.get('fullName')?.hasError('required')">
-                  Full name is required.
-                </mat-error>
-                <mat-error *ngIf="profileForm.get('fullName')?.hasError('minlength')">
-                  Full name must be at least 2 characters.
-                </mat-error>
+                <mat-error *ngIf="profileForm.get('fullName')?.hasError('required')">Full name is required.</mat-error>
+                <mat-error *ngIf="profileForm.get('fullName')?.hasError('minlength')">Full name must be at least 2 characters.</mat-error>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>Mobile Number</mat-label>
                 <input matInput formControlName="phone" />
-                <mat-error *ngIf="profileForm.get('phone')?.hasError('required')">
-                  Mobile number is required.
-                </mat-error>
-                <mat-error *ngIf="profileForm.get('phone')?.hasError('pattern')">
-                  Enter a valid mobile number.
-                </mat-error>
+                <mat-error *ngIf="profileForm.get('phone')?.hasError('required')">Mobile number is required.</mat-error>
+                <mat-error *ngIf="profileForm.get('phone')?.hasError('pattern')">Enter a valid mobile number.</mat-error>
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="full-width readonly-field">
@@ -197,13 +194,12 @@
             </div>
 
             <div class="form-actions">
-              <button mat-raised-button color="primary" type="submit" [disabled]="updatingProfile">
+              <button mat-raised-button color="primary" type="submit" [disabled]="updatingProfile || profileForm.invalid">
                 <mat-icon>save</mat-icon>
                 {{ updatingProfile ? 'Saving...' : 'Save Profile' }}
               </button>
             </div>
 
-            <p *ngIf="profileMessage" class="success-message">{{ profileMessage }}</p>
             <p *ngIf="profileError" class="error-message">{{ profileError }}</p>
           </form>
         </mat-card-content>
@@ -213,9 +209,16 @@
     <!-- Plan Section -->
     <div class="plan-section">
       <mat-card class="plan-card">
-        <mat-card-header>
-          <mat-card-title>{{ 'Current Plan' | t }}</mat-card-title>
-          <mat-card-subtitle>{{ getPlanDisplayName() }}</mat-card-subtitle>
+        <mat-card-header class="section-card-header">
+          <div class="section-icon plan-icon"><mat-icon>workspace_premium</mat-icon></div>
+          <div class="plan-heading-copy">
+            <mat-card-title>{{ 'Current Plan' | t }}</mat-card-title>
+            <mat-card-subtitle>{{ getPlanDisplayName() }}</mat-card-subtitle>
+          </div>
+          <span class="plan-status" [class.free-plan]="isFreePlan()">
+            <mat-icon>{{ isFreePlan() ? 'info' : 'check_circle' }}</mat-icon>
+            {{ (isFreePlan() ? 'Free plan' : 'Active plan') | t }}
+          </span>
         </mat-card-header>
         
         <mat-card-content>
@@ -240,9 +243,12 @@
 
     <div class="security-section">
       <mat-card class="security-card">
-        <mat-card-header>
-          <mat-card-title>Change Password</mat-card-title>
-          <mat-card-subtitle>Update your account password for secure access.</mat-card-subtitle>
+        <mat-card-header class="section-card-header">
+          <div class="section-icon password-icon"><mat-icon>lock_reset</mat-icon></div>
+          <div>
+            <mat-card-title>{{ 'Change Password' | t }}</mat-card-title>
+            <mat-card-subtitle>{{ 'Update your account password for secure access.' | t }}</mat-card-subtitle>
+          </div>
         </mat-card-header>
 
         <mat-card-content>

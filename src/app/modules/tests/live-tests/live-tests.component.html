@@ -4,7 +4,8 @@
     <div class="header-copy">
       <span *ngIf="!isAdmin" class="page-eyebrow">{{ testKind === 'mains' ? 'MAINS PREPARATION' : 'PRELIMS PREPARATION' }}</span>
       <h1>{{ isAdmin ? 'Manage Tests' : (testKind === 'mains' ? 'Mains Tests' : 'Prelims Tests') }}</h1>
-      <p *ngIf="!isAdmin">Attempt scheduled tests, track availability and review your progress.</p>
+      <p *ngIf="!isAdmin && optionalSubjectFilter">Optional Mentorship Course · {{ optionalSubjectFilter }} Main Test</p>
+      <p *ngIf="!isAdmin && !optionalSubjectFilter">Attempt scheduled tests, track availability and review your progress.</p>
     </div>
     <div *ngIf="!isAdmin" class="header-mark" aria-hidden="true">
       <mat-icon>{{ testKind === 'mains' ? 'edit_note' : 'bolt' }}</mat-icon>
@@ -56,7 +57,8 @@
     <button type="button" class="clear-filters-btn" (click)="clearFilters()">Clear filters</button>
     <strong>{{ filteredTests.length }} {{ filteredTests.length === 1 ? 'test' : 'tests' }}</strong>
   </div>
-  <p *ngIf="!loading() && tests().length && !filteredTests.length">No tests match your filters.</p>
+  <p *ngIf="!loading() && optionalSubjectFilter && !filteredTests.length">No {{ optionalSubjectFilter }} Main Tests are available yet.</p>
+  <p *ngIf="!loading() && !optionalSubjectFilter && tests().length && !filteredTests.length">No tests match your filters.</p>
   <div *ngIf="loading()" class="loading">
     <mat-spinner></mat-spinner>
     <p>Loading tests...</p>
@@ -76,7 +78,7 @@
             <mat-icon>{{ isTestExpired(test) ? 'highlight_off' : (canStartTest(test) ? 'check_circle' : 'lock_clock') }}</mat-icon>
             <span *ngIf="isTestExpired(test)">Exam Closed</span>
             <span *ngIf="!isTestExpired(test) && canStartTest(test)">Available now</span>
-            <span *ngIf="!canStartTest(test) && countdown(test)">Starts in {{ countdown(test) }}</span>
+            <span class="countdown" *ngIf="!canStartTest(test) && countdown(test)">{{ countdown(test) }}</span>
             <span *ngIf="!isTestExpired(test) && !canStartTest(test) && !countdown(test)">Not available</span>
           </div>
         </mat-card-subtitle>
@@ -96,8 +98,8 @@
             Introduction
           </button>
           <button mat-raised-button color="primary" class="start-test-button" (click)="showTestRules(test)"
-            [disabled]="test.submitted || (!canStartTest(test) && !countdown(test))">
-          {{ test.submitted ? 'Test Submitted' : (countdown(test) ? 'View countdown' : 'Start Test') }}
+            [disabled]="test.submitted || !canStartTest(test)">
+          {{ test.submitted ? 'Test Submitted' : 'Start Test' }}
           </button>
         </div>
 
@@ -143,7 +145,7 @@
     </mat-card>
   </div>
 
-  <div *ngIf="!loading() && tests().length === 0" class="no-tests">
+  <div *ngIf="!loading() && tests().length === 0 && !optionalSubjectFilter" class="no-tests">
     <mat-card>
       <mat-card-content>
         <p>No tests available at the moment.</p>

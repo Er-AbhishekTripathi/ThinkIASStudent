@@ -77,6 +77,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
   loading = true;
   updatingPassword = false;
   updatingProfile = false;
+  editingProfile = false;
   passwordMessage = '';
   passwordError = '';
   profileMessage = '';
@@ -201,6 +202,28 @@ export class MyProfileComponent implements OnInit, OnDestroy {
     this.imagePreview = URL.createObjectURL(file);
   }
 
+  startProfileEditing(): void {
+    if (!this.user) return;
+    this.profileError = '';
+    this.profileMessage = '';
+    this.patchProfileForm(this.user);
+    this.editingProfile = true;
+  }
+
+  cancelProfileEditing(): void {
+    this.editingProfile = false;
+    this.profileError = '';
+    this.profileMessage = '';
+    this.selectedProfileImage = null;
+    if (this.imagePreview?.startsWith('blob:')) {
+      URL.revokeObjectURL(this.imagePreview);
+    }
+    this.imagePreview = this.user?.image || this.user?.profileImage || null;
+    if (this.user) {
+      this.patchProfileForm(this.user);
+    }
+  }
+
   saveProfile(): void {
     this.profileForm.markAllAsTouched();
     this.profileError = '';
@@ -242,6 +265,7 @@ export class MyProfileComponent implements OnInit, OnDestroy {
           this.selectedProfileImage = null;
           this.patchProfileForm(updatedUser);
         }
+        this.editingProfile = false;
         this.profileMessage = 'Profile updated successfully.';
         this.snackBar.open('Profile updated successfully.', 'Close', {
           duration: 3500,

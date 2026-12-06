@@ -32,7 +32,7 @@
                 <small class="exam-schedule">{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} <span aria-hidden="true">·</span> {{ exam.duration }} min</small>
                 <small class="series-date-range"><mat-icon aria-hidden="true">date_range</mat-icon><span>{{ 'Series' | t }}: {{ exam.seriesStartDate | date:'dd MMM yyyy' }} – {{ exam.seriesEndDate | date:'dd MMM yyyy' }}</span></small>
               </span>
-              <span class="dashboard-exam-state upcoming exam-countdown"><mat-icon aria-hidden="true">timer</mat-icon><span>{{ 'Starts in' | t }} {{ examCountdown(exam) }}</span></span>
+              <span class="dashboard-exam-state upcoming exam-countdown"><mat-icon aria-hidden="true">timer</mat-icon><span>{{ examCountdown(exam) }}</span></span>
             </article>
           </div>
           <div class="student-exam-actions">
@@ -53,7 +53,7 @@
                 <small class="exam-schedule">{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} <span aria-hidden="true">·</span> {{ exam.duration }} min</small>
                 <small class="series-date-range"><mat-icon aria-hidden="true">date_range</mat-icon><span>{{ 'Series' | t }}: {{ exam.seriesStartDate | date:'dd MMM yyyy' }} – {{ exam.seriesEndDate | date:'dd MMM yyyy' }}</span></small>
               </span>
-              <span class="dashboard-exam-state upcoming exam-countdown"><mat-icon aria-hidden="true">timer</mat-icon><span>{{ 'Starts in' | t }} {{ examCountdown(exam) }}</span></span>
+              <span class="dashboard-exam-state upcoming exam-countdown"><mat-icon aria-hidden="true">timer</mat-icon><span>{{ examCountdown(exam) }}</span></span>
             </article>
           </div>
           <div class="student-exam-actions">
@@ -100,16 +100,15 @@
           <div class="upcoming-icon"><mat-icon>videocam</mat-icon></div>
           <div class="upcoming-copy">
             <h3>{{ test.title }}</h3>
-            <p>{{ isLiveTestActive(test) ? ('Time remaining' | t) : ('Starts in' | t) }}: {{ liveTestCountdown(test) }}</p>
+            <p class="live-test-countdown"><span *ngIf="isLiveTestActive(test)">{{ 'Time remaining' | t }}: </span>{{ liveTestCountdown(test) }}</p>
           </div>
           <a *ngIf="isLiveTestActive(test)" mat-raised-button color="primary" routerLink="/live-test">{{ 'Start' | t }}</a>
-          <span *ngIf="!isLiveTestActive(test)" class="upcoming-duration">{{ liveTestCountdown(test) }}</span>
         </article>
       </div>
     </section>
     <section class="upcoming-tests-panel" *ngIf="upcomingTests().length">
       <div class="section-heading"><div><span class="section-kicker">{{ 'NEXT UP' | t }}</span><h2>{{ 'Upcoming Tests' | t }}</h2></div><a routerLink="/test-center">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
-      <div class="upcoming-test-list"><article *ngFor="let test of upcomingTests()"><div class="upcoming-icon"><mat-icon>quiz</mat-icon></div><div class="upcoming-copy"><h3>{{ test.title }}</h3><p>{{ test.startTime | date:'dd MMM yyyy, hh:mm a' }}</p></div><span class="upcoming-duration">{{ test.duration }} min</span></article></div>
+      <div class="upcoming-test-list"><article *ngFor="let test of upcomingTests()"><div class="upcoming-icon"><mat-icon>quiz</mat-icon></div><div class="upcoming-copy"><h3>{{ test.title }}</h3><p>{{ test.startTime | date:'dd MMM yyyy, hh:mm a' }}</p></div><span class="upcoming-meta"><strong class="upcoming-test-countdown">{{ examCountdown(test) }}</strong><small>{{ test.duration }} min</small></span></article></div>
     </section>
     <section class="recent-results" *ngIf="recentResults().length">
       <div class="results-heading">

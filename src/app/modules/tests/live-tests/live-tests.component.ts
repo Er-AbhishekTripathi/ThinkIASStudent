@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 import { AuthService } from '../../../shared/services/auth.service';
 import { TestService } from '../../../shared/services/test.service';
@@ -52,6 +53,8 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   tests = signal<any[]>([]);
   now = Date.now();
   private clock: ReturnType<typeof setInterval> | null = null;
+  private queryParamsSubscription?: Subscription;
+  optionalSubjectFilter = '';
   search = '';
   statusFilter = 'all';
   dateFrom = '';
@@ -64,12 +67,14 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     return this.tests()
       .filter((test) => {
         const text = [test.title, test.description, test.titleHi, test.descriptionHi].join(' ').toLowerCase();
+        const matchesOptionalSubject = !this.optionalSubjectFilter ||
+          test.optionalSubject?.trim().toLocaleLowerCase() === this.optionalSubjectFilter.toLocaleLowerCase();
         const matchesSearch = !query || (!isTestExpired(test, this.now) && text.includes(query));
         const matchesStatus = this.matchesStatusFilter(test);
         const matchesFrom = !this.dateFrom || new Date(test.startTime).getTime() >= new Date(`${this.dateFrom}T00:00:00`).getTime();
         const matchesTo = !this.dateTo || new Date(test.startTime).getTime() <= new Date(`${this.dateTo}T23:59:59`).getTime();
 
-        return matchesSearch && matchesStatus && matchesFrom && matchesTo;
+        return matchesOptionalSubject && matchesSearch && matchesStatus && matchesFrom && matchesTo;
       })
       .sort((a, b) => {
         const startA = new Date(a.startTime).getTime();
@@ -95,6 +100,13 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   introductionTest: any = null;
 
   ngOnInit() {
+    this.optionalSubjectFilter = this.route.snapshot.queryParamMap.get('optionalSubject')?.trim() || '';
+    this.queryParamsSubscription = this.route.queryParamMap.subscribe((params) => {
+      const optionalSubject = params.get('optionalSubject')?.trim() || '';
+      if (optionalSubject === this.optionalSubjectFilter) return;
+      this.optionalSubjectFilter = optionalSubject;
+      if (this.testKind === 'mains') this.loadTests();
+    });
     this.loadTests();
     this.clock = setInterval(() => this.now = Date.now(), 1000);
   }
@@ -128,14 +140,21 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() { if (this.clock) clearInterval(this.clock); }
+  ngOnDestroy() {
+    if (this.clock) clearInterval(this.clock);
+    this.queryParamsSubscription?.unsubscribe();
+  }
   countdown(test: any): string {
     if (!test?.startTime) return '';
     const ms = +new Date(test.startTime) - this.now;
     if (ms <= 0) return '';
-    const s = Math.floor(ms / 1000);
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    const seconds = Math.floor(ms / 1000);
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+    const time = [hours, minutes, remainingSeconds].map(value => String(value).padStart(2, '0')).join(':');
+    return days ? `${days}d ${time}` : time;
   }
 
   loadTests() {
@@ -153,7 +172,7 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
       });
     } else {
       const tests$ = this.testKind === 'mains'
-        ? this.testService.getMainsTests()
+        ? this.testService.getMainsTests(this.optionalSubjectFilter)
         : this.testService.getUpcomingTests();
       tests$.subscribe({
         next: (tests) => {
@@ -228,10 +247,6 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   }
 
   showTestRules(test: any) {
-    if (this.countdown(test)) {
-      this.router.navigate(['/take-test', test._id]);
-      return;
-    }
     if (this.canStartTest(test)) {
       this.selectedTest = test;
       this.showRulesModal = true;

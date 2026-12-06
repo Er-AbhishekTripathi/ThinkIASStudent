@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { environment } from '../../../../environment/environment';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { LanguageService } from '../../i18n/language.service';
@@ -21,8 +22,11 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   series: any[] = []; error = '';
+  optionalSubject = '';
   search='';status='all';loading=true;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private queryParamsSubscription?: Subscription;
+  private seriesRequest?: Subscription;
   now = Date.now();
   state(item:any){
     const now = new Date(this.now);
@@ -68,10 +72,41 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   canStart(test:any){return !!(test.exam && this.hasQuestions(test) && !test.result && test.window?.canTake);}
   startExam(test:any){ if (!test.exam?._id) return; this.router.navigate(['/take-test', test.exam._id]); }
   viewResult(test:any){ this.router.navigate(['/result-detail', test.result._id], { queryParams: { testId: test.exam._id } }); }
+  get pageTitle(): string {
+    return this.optionalSubject
+      ? `${this.optionalSubject} Test Series`
+      : this.kind === 'pre' ? 'Prelims Test Series' : 'Mains Test Series';
+  }
   ngOnInit() {
     this.kind=this.route.snapshot.data['kind'] || this.kind;
     this.timer = setInterval(() => this.now = Date.now(), 1000);
-    this.http.get<any>(`${environment.apiUrl}/${this.kind === 'pre' ? 'prelims' : 'mains'}-ts/student/all`).subscribe({next: r => {this.series = r.data;this.loading=false;}, error: e => { this.loading=false; if (e.status === 403) this.error=e.error?.message || "Plan access required."; else this.error = this.language.hindi ? 'टेस्ट का कार्यक्रम लोड नहीं हुआ।' : 'Unable to load the test schedule.'; }});
+    this.queryParamsSubscription = this.route.queryParamMap.subscribe(params => {
+      this.optionalSubject = params.get('optionalSubject')?.trim() || '';
+      this.loadSeries();
+    });
   }
-  ngOnDestroy() { if (this.timer) clearInterval(this.timer); }
+  private loadSeries(): void {
+    this.seriesRequest?.unsubscribe();
+    this.loading = true;
+    this.error = '';
+    const params: Record<string, string> = this.optionalSubject
+      ? { optionalSubject: this.optionalSubject }
+      : {};
+    this.seriesRequest = this.http.get<any>(
+      `${environment.apiUrl}/${this.kind === 'pre' ? 'prelims' : 'mains'}-ts/student/all`,
+      { params }
+    ).subscribe({
+      next: response => { this.series = response.data; this.loading = false; },
+      error: error => {
+        this.loading = false;
+        if (error.status === 403) this.error = error.error?.message || 'Plan access required.';
+        else this.error = this.language.hindi ? 'टेस्ट का कार्यक्रम लोड नहीं हुआ।' : 'Unable to load the test schedule.';
+      }
+    });
+  }
+  ngOnDestroy() {
+    if (this.timer) clearInterval(this.timer);
+    this.queryParamsSubscription?.unsubscribe();
+    this.seriesRequest?.unsubscribe();
+  }
 }

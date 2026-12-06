@@ -2,8 +2,8 @@
 <header class="schedule-hero">
 <div>
 <span class="eyebrow">{{ kind === 'pre' ? 'PRELIMS PREPARATION' : 'MAINS PREPARATION' }}</span>
-<h1>{{ (kind === 'pre' ? 'Prelims Test Series' : 'Mains Test Series') | t }}</h1>
-<p>{{ kind === 'pre' ? 'Attempt scheduled papers, track countdown and review results.' : 'Attempt scheduled papers, track countdown and review results.' }}</p>
+<h1>{{ pageTitle | t }}</h1>
+<p>{{ optionalSubject ? ('Optional Test Series · ' + optionalSubject) : 'Attempt scheduled papers, track countdown and review results.' }}</p>
 </div>
 <div class="hero-mark">
 <i class="fas" [class.fa-bolt]="kind === 'pre'" [class.fa-pen-nib]="kind === 'mains'">
@@ -33,7 +33,7 @@
 <div class="schedule-state" *ngIf="!loading && !error && !filtered.length">
 <i class="fas fa-calendar-xmark">
 </i>
-<h2>No test series found</h2>
+<h2>{{ optionalSubject ? ('No ' + optionalSubject + ' test series found') : 'No test series found' }}</h2>
 <p>Try another search or status filter.</p>
 </div>
 <div class="series-grid" *ngIf="!loading && !error && filtered.length">
@@ -66,6 +66,16 @@
 <strong>{{test.date | date:'dd MMM yyyy'}}</strong>
 </div>
 <span class="today-tag" *ngIf="isToday(test)">Today</span>
+<div class="exam-actions">
+<small class="countdown" *ngIf="!test.result && waiting(test)">{{countdown(slotStart(test))}}</small>
+<button *ngIf="test.result" type="button" class="view-result" (click)="viewResult(test)">
+  <i class="fas fa-chart-simple"></i> View result</button>
+<button *ngIf="!test.result && canStart(test)" type="button" class="start" (click)="startExam(test)">Start exam</button>
+<span *ngIf="!test.result && !waiting(test) && test.exam && !hasQuestions(test)" class="pending-tag">
+  <i class="fas fa-hourglass-half"></i> Questions not added yet</span>
+<span *ngIf="!test.result && !waiting(test) && !canStart(test) && hasQuestions(test)" class="closed-tag">
+  <i class="fas fa-lock"></i> Window closed</span>
+</div>
 </div>
 <div class="exam-info-row">
 <div class="exam-details">
@@ -79,20 +89,6 @@
 <small>Exam Duration</small>
 <b>{{test.duration || 120}} minutes</b>
 </span>
-</div>
-<div class="exam-actions">
-<small class="countdown" *ngIf="!test.result && waiting(test)">Starts in {{countdown(slotStart(test))}}</small>
-<button *ngIf="test.result" type="button" class="view-result" (click)="viewResult(test)">
-<i class="fas fa-chart-simple">
-</i> View result</button>
-<button *ngIf="!test.result && canStart(test)" type="button" class="start" (click)="startExam(test)">Start exam</button>
-<button *ngIf="!test.result && waiting(test)" type="button" (click)="startExam(test)">Open countdown</button>
-<span *ngIf="!test.result && !waiting(test) && test.exam && !hasQuestions(test)" class="pending-tag">
-<i class="fas fa-hourglass-half">
-</i> Questions not added yet</span>
-<span *ngIf="!test.result && !waiting(test) && !canStart(test) && hasQuestions(test)" class="closed-tag">
-<i class="fas fa-lock">
-</i> Window closed</span>
 </div>
 </div>
 <small *ngIf="test.result">Score {{test.result.score}}/{{test.result.totalMarks}} ({{test.result.percentage | number:'1.0-1'}}%)</small>

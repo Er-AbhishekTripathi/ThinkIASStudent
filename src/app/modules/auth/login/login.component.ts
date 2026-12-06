@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../../shared/services/auth.service';
@@ -22,6 +23,7 @@ import { AuthService } from '../../../shared/services/auth.service';
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    MatIconModule,
     MatProgressSpinnerModule
   ],
   templateUrl: './login.component.html',
@@ -38,6 +40,7 @@ export class LoginComponent {
   @ViewChild('inactiveDialog') inactiveDialog!: TemplateRef<unknown>;
   loginForm: FormGroup;
   loading = signal(false);
+  hidePassword = true;
 
   constructor() {
     this.loginForm = this.fb.group({

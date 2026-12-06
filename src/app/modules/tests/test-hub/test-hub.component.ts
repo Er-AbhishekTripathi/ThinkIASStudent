@@ -79,6 +79,7 @@ export class TestHubComponent implements OnInit, OnDestroy {
 
   readonly series = signal<StudentTestSeries[]>([]);
   readonly tests = signal<TestHubTest[]>([]);
+  readonly availableTests = computed(() => this.tests().filter(test => !test.submitted));
   readonly seriesSearch = signal('');
   readonly seriesFilter = signal<'all' | ScheduleStatus>('all');
   readonly filteredSeries = computed(() => {
@@ -122,7 +123,7 @@ export class TestHubComponent implements OnInit, OnDestroy {
   }
 
   testsFor(stage: ExamStage): TestHubTest[] {
-    return this.tests()
+    return this.availableTests()
       .filter(test => test.stage === stage)
       .sort((first, second) => new Date(first.startTime).getTime() - new Date(second.startTime).getTime());
   }

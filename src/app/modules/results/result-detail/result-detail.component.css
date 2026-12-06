@@ -780,10 +780,36 @@
 
 /* Question Items */
 .question-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: visible;
   height: auto !important;
   padding: 32px 24px;
   border-bottom: 1px solid #e2e8f0;
   transition: all 0.2s ease;
+}
+
+:host ::ng-deep .question-item .mdc-list-item__content {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  white-space: normal !important;
+  overflow: visible;
+}
+
+:host ::ng-deep .question-item .mdc-list-item__primary-text {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
 }
 
 .question-item:last-child {
@@ -806,12 +832,18 @@
 
 .question-content {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .question-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin-bottom: 20px;
   flex-wrap: wrap;
   gap: 16px;
@@ -825,16 +857,32 @@
 }
 
 .question-tags {
-  flex: 1;
-  margin: 0 16px;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 16px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+.question-tags mat-chip-set {
+  max-width: 100%;
+}
+
+.question-tags-empty {
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
 .tag-chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 0.8rem !important;
-  height: 26px !important;
+  height: auto !important;
+  min-height: 26px;
   font-weight: 500 !important;
   border-radius: 4px !important;
   cursor: pointer;
@@ -874,6 +922,10 @@
 
 /* Question Text */
 .question-text {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   font-size: 1.05rem;
   line-height: 1.6;
   color: #1e293b;
@@ -886,9 +938,14 @@
   min-height: 60px;
   overflow-y: auto;
   max-height: 300px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .question-text ::ng-deep * {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   margin: 0 0 10px 0;
   color: #1e293b !important;
 }
@@ -927,7 +984,11 @@
 
 .option-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 16px 20px;
   margin: 4px 0;
   border: 2px solid #e2e8f0;
@@ -960,7 +1021,8 @@
 .option-letter {
   font-weight: 700;
   color: #475569;
-  min-width: 26px;
+  flex: 0 0 26px;
+  min-width: 0;
   height: 26px;
   display: flex;
   align-items: center;
@@ -971,10 +1033,23 @@
 }
 
 .option-text {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   line-height: 1.5;
   color: #334155;
   font-size: 0.98rem;
+}
+
+.option-text ::ng-deep * {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.option-text ::ng-deep p {
+  margin: 0;
 }
 
 .correct-indicator,
@@ -1027,6 +1102,9 @@
 
 /* Description Section */
 .description-section {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   margin: 20px 0 0 0;
 }
 

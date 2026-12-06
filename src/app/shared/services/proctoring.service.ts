@@ -95,6 +95,29 @@ export class ProctoringService {
     }
   }
 
+  async startScreenOnly(testId: string, preview: HTMLVideoElement): Promise<void> {
+    await this.restorePromise;
+    if (this.active() || this.starting()) return;
+    if (this.pendingRecording()) throw new Error('Please retry the previous recording upload first.');
+    this.starting.set(true);
+    try {
+      const screenStream = await this.capturePortalScreen();
+      if (!screenStream) throw new Error('Screen sharing is not supported in this browser.');
+      this.sourceStreams = [screenStream];
+      this.screenActive.set(true);
+      screenStream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        this.screenActive.set(false);
+        this.violation('screen_share_stopped');
+      });
+      await this.initializeSession(testId, screenStream, preview, 'Test');
+    } catch (error) {
+      this.stopWithoutUpload();
+      throw error;
+    } finally {
+      this.starting.set(false);
+    }
+  }
+
   async startWithStream(testId: string, stream: MediaStream, preview: HTMLVideoElement, testType: 'Test'|'LiveTest' = 'LiveTest'): Promise<void> {
     await this.restorePromise;
     if (this.active()) return;

@@ -34,6 +34,8 @@ export interface Test {
   totalMarks?: number;
   submitted?: boolean;
   reopenUntil?: string;
+  subject?: string;
+  optionalSubject?: string;
 }
 
 // export interface Question {
@@ -238,8 +240,11 @@ export class TestService {
     return this.http.get<Test[]>(`${this.apiUrl}/tests`);
   }
 
-  getMainsTests(): Observable<Test[]> {
-    return this.http.get<Test[]>(`${this.apiUrl}/tests`, { params: { kind: 'mains' } });
+  getMainsTests(optionalSubject?: string): Observable<Test[]> {
+    const subject = optionalSubject?.trim();
+    return this.http.get<Test[]>(`${this.apiUrl}/tests`, {
+      params: subject ? { kind: 'mains', optionalSubject: subject } : { kind: 'mains' }
+    });
   }
 
   getTestById(id: string): Observable<Test> {

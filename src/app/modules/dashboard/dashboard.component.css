@@ -75,8 +75,8 @@
 .dashboard-exam-state.available { color: #176b48; background: #e5f5ec; }
 .dashboard-exam-state.upcoming { color: #3559a6; background: #edf1ff; }
 .dashboard-exam-state.closed { color: #9a3e3e; background: #fceaea; }
-.exam-countdown { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.exam-countdown mat-icon { width: 14px; height: 14px; font-size: 14px; }
+.exam-countdown { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.exam-countdown mat-icon { width: 17px; height: 17px; font-size: 17px; }
 .no-dashboard-exams { margin: 0; padding: 16px 12px; border: 1px dashed #d7e2e6; border-radius: 9px; color: #74848d; font-size: 12px; text-align: center; }
 .student-exam-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .student-exam-actions a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 11px; }
@@ -87,6 +87,9 @@
   .dashboard-exam-row { align-items: flex-start; gap: 9px; padding: 10px; }
   .dashboard-exam-copy strong { white-space: normal; }
   .dashboard-exam-state { margin-left: auto; padding: 4px 7px; }
+  .exam-countdown { padding: 5px 8px; font-size: 14px; }
+  .upcoming-copy p.live-test-countdown { font-size: 15px; }
+  .upcoming-test-countdown { font-size: 14px; }
 }
 
 .upcoming-tests-panel, .recent-results, .plans-section, .testimonials-section { margin-top: 30px; }
@@ -115,7 +118,10 @@
 .upcoming-copy { min-width: 0; flex: 1; }
 .upcoming-copy h3 { overflow: hidden; margin: 0 0 4px; color: #102a43; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .upcoming-copy p { margin: 0; color: #64748b; font-size: 12px; }
-.upcoming-duration { color: #17683f; font-size: 12px; font-weight: 700; }
+.upcoming-copy p.live-test-countdown { color: #b45309; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.upcoming-meta { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; }
+.upcoming-test-countdown { color: #b45309; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.upcoming-meta small { color: #17683f; font-size: 11px; }
 .plans-section { padding: 28px; border-radius: 16px; background: #fff; }
 .plans-section > h2 { margin-top: 0; }
 .plan-card.featured { transform: none; border: 2px solid #198754; }
@@ -1026,23 +1032,29 @@
 
 .plans-grid .price-main {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   color: #146c43;
+  font-size: 38px;
   line-height: 1;
 }
 
 .plans-grid .price-main .currency {
-  margin-top: 6px;
+  flex: 0 0 auto;
   margin-right: 3px;
-  font-size: 19px;
-  font-weight: 800;
+  font-size: inherit;
+  font-weight: 900;
 }
 
 .plans-grid .plan-price .price {
+  position: static;
+  z-index: auto;
+  width: auto;
+  padding: 0;
   color: #146c43;
   font-size: 38px;
   font-weight: 900;
   letter-spacing: -.04em;
+  text-align: left;
 }
 
 .plans-grid .price-duration {

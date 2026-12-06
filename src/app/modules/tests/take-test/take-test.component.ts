@@ -53,7 +53,8 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   proctoring = inject(ProctoringService);
   readonly language = inject(LanguageService);
   @ViewChild('proctorPreview') proctorPreview!: ElementRef<HTMLVideoElement>;
-  proctorMessage = signal('Camera recording is not active.');
+  proctorMessage = signal('Camera and screen recording are not active.');
+  cameraUnavailable = signal(false);
   
 
   test = signal<any>(null);
@@ -102,6 +103,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   // Subscription references
   private testLoadSubscription: any;
   private testSubmitSubscription: any;
+  private recordingFinishPromise?: Promise<void>;
 
   // Computed properties
   currentQuestion = computed(() => {
@@ -196,10 +198,31 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     if (!this.proctorPreview || this.proctoring.starting()) return;
     try {
       await this.proctoring.start(this.testId, this.proctorPreview.nativeElement);
+      this.cameraUnavailable.set(false);
       this.proctorMessage.set('Camera and recording active');
-    } catch {
-      this.proctorMessage.set('Camera permission denied. This event has been reported.');
+    } catch (error) {
+      console.error('Camera recording could not be started.', error);
+      this.cameraUnavailable.set(true);
+      this.proctorMessage.set('Camera is unavailable. You can share your screen instead, or continue without recording.');
     }
+  }
+
+  async enableScreenRecording() {
+    if (!this.proctorPreview || this.proctoring.starting()) return;
+    try {
+      await this.proctoring.startScreenOnly(this.testId, this.proctorPreview.nativeElement);
+      this.cameraUnavailable.set(false);
+      this.proctorMessage.set('Screen recording is active. Only the screen you selected is shared.');
+    } catch (error) {
+      console.error('Screen recording could not be started.', error);
+      this.proctorMessage.set('Screen sharing did not start. Retry, or continue without recording.');
+      this.snackBar.open('Screen recording did not start. You may retry or continue without recording.', 'Close', { duration: 6000 });
+    }
+  }
+
+  continueWithoutRecording() {
+    this.cameraUnavailable.set(false);
+    this.proctorMessage.set('Continuing without camera or screen recording.');
   }
 
   private handleWindowFocus(event: FocusEvent) {
@@ -636,14 +659,22 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     
     // Single subscription with take(1) to prevent duplicate calls
     this.testSubmitSubscription = this.testService.submitTest(this.testId, submission).subscribe({
-      next: (result) => {
+      next: async (result) => {
         console.log('Test submission successful:', result);
-        
+
+        try {
+          await this.finishProctoringRecording();
+        } catch (error) {
+          console.error('Recording upload failed after test submission.', error);
+          if (!this.destroyed) {
+            this.snackBar.open('Test submitted, but recording upload needs retry.', 'Close', { duration: 5000 });
+          }
+        }
+
         if (this.destroyed) return;
         
         // Store the result
         this.submissionResult = result;
-        this.proctoring.finish().catch(() => this.snackBar.open('Test submitted, but recording upload needs retry.', 'Close', { duration: 5000 }));
         
         // Clear saved progress
         this.autoSaveService.clearProgress(this.testId);
@@ -711,13 +742,20 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     
     // Set destroyed flag
     this.destroyed = true;
-    if (!this.isTestSubmitted) this.proctoring.stopWithoutUpload();
+    if (!this.isTestSubmitted) {
+      this.proctoring.stopWithoutUpload();
+    } else if (this.proctoring.active()) {
+      this.finishProctoringRecording().catch(error => {
+        console.error('Recording upload failed after leaving the test.', error);
+      });
+    }
     
     // Clear timers
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
     }
+
     if (this.countdownTimer) {
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
@@ -758,5 +796,12 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     
     // Reset initialization flag
     this.isInitialized = false;
+  }
+
+  private finishProctoringRecording(): Promise<void> {
+    if (!this.recordingFinishPromise) {
+      this.recordingFinishPromise = this.proctoring.finish();
+    }
+    return this.recordingFinishPromise;
   }
 }

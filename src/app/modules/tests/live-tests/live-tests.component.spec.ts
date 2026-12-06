@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '../../../shared/services/auth.service';
 import { TestService } from '../../../shared/services/test.service';
 
@@ -11,13 +11,33 @@ import { isTestExpired, LiveTestsComponent } from './live-tests.component';
 describe('LiveTestsComponent', () => {
   let component: LiveTestsComponent;
   let fixture: ComponentFixture<LiveTestsComponent>;
+  let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let mainsSubjectsRequested: string[];
 
   beforeEach(async () => {
+    queryParams = new BehaviorSubject(convertToParamMap({}));
+    mainsSubjectsRequested = [];
     await TestBed.configureTestingModule({
       imports: [LiveTestsComponent],
       providers: [
         { provide: AuthService, useValue: { currentUser: () => ({ role: 'student' }) } },
-        { provide: TestService, useValue: { getUpcomingTests: () => of([]) } },
+        {
+          provide: TestService,
+          useValue: {
+            getUpcomingTests: () => of([]),
+            getMainsTests: (subject?: string) => {
+              mainsSubjectsRequested.push(subject || '');
+              return of([]);
+            }
+          }
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { data: {}, queryParamMap: convertToParamMap({}) },
+            queryParamMap: queryParams
+          }
+        },
         { provide: MatDialog, useValue: {} },
         { provide: MatSnackBar, useValue: {} },
         { provide: Router, useValue: {} }
@@ -52,6 +72,25 @@ describe('LiveTestsComponent', () => {
     expect(component.isTestExpired(expiredTest)).toBeTrue();
   });
 
+  it('shows only Mains tests assigned to the selected optional mentorship subject', () => {
+    component.tests.set([
+      { title: 'History Main Test', optionalSubject: 'History' },
+      { title: 'Geography Main Test', optionalSubject: 'Geography' },
+      { title: 'General Mains Test' }
+    ]);
+    queryParams.next(convertToParamMap({ optionalSubject: 'History' }));
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['History Main Test']);
+  });
+
+  it('reloads Mains tests when the Optional Mentorship subject changes', () => {
+    component.testKind = 'mains';
+    queryParams.next(convertToParamMap({ optionalSubject: 'History' }));
+    queryParams.next(convertToParamMap({}));
+
+    expect(mainsSubjectsRequested).toEqual(['History', '']);
+  });
+
   it('does not treat a stale available status as startable after expiry', () => {
     const expiredTest = {
       title: 'Closed test',
@@ -61,6 +100,14 @@ describe('LiveTestsComponent', () => {
     };
 
     expect(component.canStartTest(expiredTest)).toBeFalse();
+  });
+
+  it('formats long test countdowns with days and a live time value', () => {
+    const now = Date.parse('2026-12-02T05:30:00Z');
+    component.now = now;
+    const startTime = new Date(now + (((2 * 24 + 3) * 60 + 4) * 60 + 5) * 1000).toISOString();
+
+    expect(component.countdown({ startTime })).toBe('2d 03:04:05');
   });
 });
 
