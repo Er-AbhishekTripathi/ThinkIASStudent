@@ -212,7 +212,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     try {
       await this.proctoring.startScreenOnly(this.testId, this.proctorPreview.nativeElement);
       this.cameraUnavailable.set(false);
-      this.proctorMessage.set('Screen recording is active. Only the screen you selected is shared.');
+      this.proctorMessage.set('Your selected screen is recording and available for live exam monitoring.');
     } catch (error) {
       console.error('Screen recording could not be started.', error);
       this.proctorMessage.set('Screen sharing did not start. Retry, or continue without recording.');
@@ -598,6 +598,24 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     localStorage.setItem('test_language', this.selectedLanguage);
   }
 
+  getOptionText(option: unknown): string {
+    if (typeof option === 'string') return option;
+    if (!option || typeof option !== 'object') return '';
+
+    const optionData = option as Record<string, unknown>;
+    const optionText = optionData['optionText'];
+    if (typeof optionText === 'string') return optionText;
+    const localizedText = optionText && typeof optionText === 'object'
+      ? optionText as Record<string, unknown>
+      : optionData;
+
+    const candidates = this.selectedLanguage === 'hindi'
+      ? [localizedText['hindi'], localizedText['hi']]
+      : [localizedText['english'], localizedText['en']];
+
+    return candidates.find((text): text is string => typeof text === 'string' && text.trim().length > 0) ?? '';
+  }
+
   // Submission Methods
   showSubmitConfirmation() {
     this.showSubmitDialog = true;
@@ -662,14 +680,12 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
       next: async (result) => {
         console.log('Test submission successful:', result);
 
-        try {
-          await this.finishProctoringRecording();
-        } catch (error) {
+        this.finishProctoringRecording().catch(error => {
           console.error('Recording upload failed after test submission.', error);
           if (!this.destroyed) {
             this.snackBar.open('Test submitted, but recording upload needs retry.', 'Close', { duration: 5000 });
           }
-        }
+        });
 
         if (this.destroyed) return;
         

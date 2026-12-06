@@ -140,6 +140,7 @@ export const HINDI: Record<string, string> = {
   "Student connection interrupted.": "विद्यार्थी का कनेक्शन बाधित हुआ।",
   "Live screen, camera and audio from the student exam.": "परीक्षा के दौरान विद्यार्थी की लाइव स्क्रीन, कैमरा और ऑडियो।",
   "Test finished. Screen sharing and recording have stopped.": "टेस्ट पूर्ण। स्क्रीन शेयरिंग और रिकॉर्डिंग बंद हो गई हैं।",
+  "Your selected screen is recording and available for live exam monitoring.": "आपकी चुनी हुई स्क्रीन रिकॉर्ड हो रही है और परीक्षा मॉनिटर उसे लाइव देख सकता है।",
   "Notifications": "सूचनाएँ",
   "Enable push": "पुश सूचनाएँ चालू करें",
   "No notifications yet.": "अभी कोई सूचना नहीं है।",

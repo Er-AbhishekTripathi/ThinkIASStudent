@@ -67,9 +67,9 @@ export class ProctoringService {
     const media = navigator.mediaDevices;
     if (!media?.getDisplayMedia) return null;
     return media.getDisplayMedia({
-      video: { displaySurface: 'browser', frameRate: { ideal: 15, max: 20 } },
+      video: { frameRate: { ideal: 15, max: 20 } },
       audio: true,
-      preferCurrentTab: true,
+      monitorTypeSurfaces: 'include',
       selfBrowserSurface: 'include',
       surfaceSwitching: 'include'
     } as DisplayMediaStreamOptions);

@@ -81,4 +81,23 @@
     </section>
   </main>
 </div>
-<ng-template #inactiveDialog><h2 mat-dialog-title>Account Inactive</h2><mat-dialog-content>Your account is currently inactive. Please contact the administrator to activate your account.</mat-dialog-content><mat-dialog-actions align="end"><button mat-button mat-dialog-close>Close</button></mat-dialog-actions></ng-template>
+<ng-template #inactiveDialog>
+  <div class="inactive-dialog">
+    <div class="inactive-dialog__icon" aria-hidden="true">
+      <mat-icon>lock_clock</mat-icon>
+    </div>
+    <p class="inactive-dialog__eyebrow">STUDENT PORTAL <span>·</span> ACCOUNT STATUS</p>
+    <h2 mat-dialog-title id="inactive-dialog-title">Account inactive</h2>
+    <mat-dialog-content>
+      <p class="inactive-dialog__message">
+        Your account is currently inactive. Please contact the administrator to activate your account.
+      </p>
+      <p class="inactive-dialog__message inactive-dialog__message--hindi">
+        आपका खाता अभी निष्क्रिय है। खाता सक्रिय करने के लिए कृपया व्यवस्थापक से संपर्क करें।
+      </p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-flat-button mat-dialog-close class="inactive-dialog__close">Got it</button>
+    </mat-dialog-actions>
+  </div>
+</ng-template>
