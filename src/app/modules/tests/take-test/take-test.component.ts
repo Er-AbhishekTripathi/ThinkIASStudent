@@ -69,6 +69,9 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   // Fullscreen state
   isFullscreen = false;
   showFullscreenWarning = false;
+  monitoringResumeRequired = false;
+  monitoringResumeFailed = false;
+  recordingFinishing = false;
 
   // Settings
   readonly autoSaveInterval = 30000; // 30 seconds
@@ -104,6 +107,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   private testLoadSubscription: any;
   private testSubmitSubscription: any;
   private recordingFinishPromise?: Promise<void>;
+  private readonly examShortcutListener = (event: KeyboardEvent) => this.preventExamExitShortcut(event);
 
   // Computed properties
   currentQuestion = computed(() => {
@@ -168,6 +172,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     // Fullscreen change detection
     document.addEventListener('fullscreenchange', this.handleFullscreenChange.bind(this));
     document.addEventListener('webkitfullscreenchange', this.handleFullscreenChange.bind(this));
+    document.addEventListener('keydown', this.examShortcutListener, true);
     
     // Setup direct window listeners
     this.setupDirectWindowListeners();
@@ -212,11 +217,42 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     try {
       await this.proctoring.startScreenOnly(this.testId, this.proctorPreview.nativeElement);
       this.cameraUnavailable.set(false);
-      this.proctorMessage.set('Your selected screen is recording and available for live exam monitoring.');
+      this.proctorMessage.set('Screen recording is active. Your webcam is not being accessed; your selected screen may be recorded and viewed live by exam monitoring.');
     } catch (error) {
       console.error('Screen recording could not be started.', error);
+      this.cameraUnavailable.set(true);
       this.proctorMessage.set('Screen sharing did not start. Retry, or continue without recording.');
       this.snackBar.open('Screen recording did not start. You may retry or continue without recording.', 'Close', { duration: 6000 });
+    }
+  }
+
+  async resumeExamMonitoring() {
+    if (!this.proctorPreview || this.recordingFinishing || this.proctoring.pendingRecording() || this.proctoring.starting()) return;
+    if (!this.isFullscreen) {
+      this.enterFullscreen();
+      return;
+    }
+    try {
+      await this.proctoring.resumeAfterFullscreen(this.testId, this.proctorPreview.nativeElement);
+      this.monitoringResumeRequired = false;
+      this.monitoringResumeFailed = false;
+      this.proctorMessage.set('Screen recording is active again.');
+      this.startTimer();
+    } catch (error) {
+      this.monitoringResumeFailed = true;
+      console.error('Exam monitoring could not be resumed.', error);
+      this.snackBar.open('Monitoring could not resume automatically. Choose a screen and retry.', 'Close', { duration: 6000 });
+    }
+  }
+
+  async retryFullscreenRecording() {
+    if (this.proctoring.uploading()) return;
+    try {
+      await this.proctoring.finish();
+      if (this.isFullscreen && this.monitoringResumeRequired) await this.resumeExamMonitoring();
+    } catch (error) {
+      console.error('Exam recording upload retry failed.', error);
+      this.snackBar.open('Recording upload failed. Please retry before resuming the exam.', 'Close', { duration: 6000 });
     }
   }
 
@@ -262,17 +298,21 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
         // Load saved progress (without violations)
         this.loadSavedProgress(testId);
         
-        this.startTimer();
         this.loading.set(false);
+        this.startTimer();
         this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading test:', error);
         this.loading.set(false);
-        
-        // Show error message
-        // this.snackBar.open('Error loading test. Please try again.', 'Close', { duration: 4000 });
-        
+        const code = error?.error?.code;
+        const message = code === 'SEB_REQUIRED'
+          ? 'Open this exam using the configured Safe Exam Browser.'
+          : code === 'SEB_CONFIG_MISSING'
+            ? 'Safe Exam Browser is not configured for this exam. Please contact your administrator.'
+            : 'Error loading test. Please try again.';
+        this.snackBar.open(message, 'Close', { duration: 6000 });
+
         // Exit fullscreen if active
         if (this.fullscreenService.isFullscreen()) {
           this.fullscreenService.exitFullscreen();
@@ -326,8 +366,13 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
         ));
       }
       
-      // Calculate time left based on saved start time
-      if (Number.isFinite(savedData.startTime) && savedData.startTime > 0) {
+      // Prefer the last saved remaining time so fullscreen pauses survive a reload.
+      if (Number.isFinite(savedData.timeLeft) && savedData.timeLeft >= 0) {
+        this.timeLeft.set(Math.min(this.testDuration, Math.floor(savedData.timeLeft)));
+        this.startTime = Number.isFinite(savedData.startTime) && savedData.startTime > 0
+          ? new Date(savedData.startTime)
+          : new Date();
+      } else if (Number.isFinite(savedData.startTime) && savedData.startTime > 0) {
         const elapsedSeconds = Math.floor((Date.now() - savedData.startTime) / 1000);
         const timeSpent = Math.min(elapsedSeconds, this.testDuration);
         const calculatedTimeLeft = Math.max(0, this.testDuration - timeSpent);
@@ -378,6 +423,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
       reviewQuestions: this.reviewQuestions(),
       currentQuestionIndex: this.currentQuestionIndex(),
       startTime: this.startTime.getTime(),
+      timeLeft: this.timeLeft(),
       testDuration: this.testDuration,
       timestamp: Date.now()
     };
@@ -440,9 +486,31 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     
     this.checkFullscreen();
     if (!this.isFullscreen && !this.isTestSubmitted) {
+      this.stopTimer();
+      this.autoSave();
       this.showFullscreenWarning = true;
+      if (this.proctoring.active()) {
+        this.monitoringResumeRequired = true;
+        this.proctoring.violation('fullscreen_exited');
+        this.recordingFinishing = true;
+        void this.proctoring.finishForFullscreenExit().catch(error => {
+          console.error('Recording could not be finalized after fullscreen exit.', error);
+          this.snackBar.open('Recording could not be saved. Retry saving before resuming the exam.', 'Close', { duration: 6000 });
+        }).finally(() => {
+          this.recordingFinishing = false;
+          if (this.isFullscreen && this.monitoringResumeRequired && !this.proctoring.pendingRecording()) {
+            void this.resumeExamMonitoring();
+          }
+        });
+      } else {
+        this.proctoring.violation('fullscreen_exited');
+      }
     } else {
       this.showFullscreenWarning = false;
+      this.startTimer();
+      if (this.monitoringResumeRequired && !this.recordingFinishing && !this.proctoring.pendingRecording()) {
+        void this.resumeExamMonitoring();
+      }
     }
   }
 
@@ -463,16 +531,17 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   startTimer() {
-    if (this.timer) clearInterval(this.timer);
+    this.stopTimer();
+    if (!this.canRunExamTimer()) return;
     
     this.timer = setInterval(() => {
-      if (this.destroyed) {
-        clearInterval(this.timer);
+      if (!this.canRunExamTimer()) {
+        this.stopTimer();
         return;
       }
       
       this.timeLeft.update(t => {
-        const newTime = t - 1;
+        const newTime = Math.max(0, t - 1);
         return newTime;
       });
 
@@ -480,6 +549,24 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
         this.autoSubmit();
       }
     }, 1000);
+  }
+
+  private canRunExamTimer(): boolean {
+    return this.isFullscreen &&
+      !this.monitoringResumeRequired &&
+      !this.isTestSubmitted &&
+      !this.isSubmitting &&
+      !this.destroyed &&
+      !!this.test() &&
+      !this.loading() &&
+      !this.test()?.waiting;
+  }
+
+  private stopTimer(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
   }
 
   formatTime(seconds: number): string {
@@ -593,6 +680,24 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  private preventExamExitShortcut(event: KeyboardEvent): void {
+    if (this.isTestSubmitted || this.destroyed) return;
+
+    const key = event.key.toLowerCase();
+    const hasCommandModifier = event.ctrlKey || event.metaKey;
+    const browserShortcut = hasCommandModifier && (
+      ['r', 'w', 't', 'n', 'l', 'p', 's', 'u', 'd', 'tab'].includes(key) ||
+      (event.shiftKey && ['r', 't', 'n', 'i', 'j', 'c', 'delete'].includes(key))
+    );
+    const altShortcut = event.altKey && ['tab', 'arrowleft', 'arrowright', 'f4', 'space'].includes(key);
+    const blocked = key === 'escape' || ['f5', 'f11', 'f12'].includes(key) || browserShortcut || altShortcut;
+    if (!blocked) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.proctoring.violation('blocked_keyboard_shortcut');
+  }
+
   onLanguageChange() {
     this.language.set(this.selectedLanguage === 'hindi' ? 'hi' : 'en');
     localStorage.setItem('test_language', this.selectedLanguage);
@@ -648,7 +753,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isSubmitting = true;
     
     // Stop timers
-    if (this.timer) clearInterval(this.timer);
+    this.stopTimer();
     
     // Disable form
     this.isTestSubmitted = true;
@@ -663,7 +768,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
         selectedOption: option ?? -1
       })),
       reviewQuestions: this.reviewQuestions(),
-      timeTaken: Math.floor((new Date().getTime() - this.startTime.getTime()) / 1000),
+      timeTaken: Math.max(0, this.testDuration - this.timeLeft()),
       isAutoSubmit: isAutoSubmit,
       completedAt: new Date().toISOString()
     };
@@ -767,10 +872,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     
     // Clear timers
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
-    }
+    this.stopTimer();
 
     if (this.countdownTimer) {
       clearInterval(this.countdownTimer);
@@ -804,6 +906,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     window.removeEventListener('beforeunload', this.handleBeforeUnload.bind(this));
     document.removeEventListener('fullscreenchange', this.handleFullscreenChange.bind(this));
     document.removeEventListener('webkitfullscreenchange', this.handleFullscreenChange.bind(this));
+    document.removeEventListener('keydown', this.examShortcutListener, true);
     
     // Auto-save on destroy
     if (!this.isTestSubmitted && this.test()) {

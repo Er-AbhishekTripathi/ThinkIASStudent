@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { HttpEventType } from '@angular/common/http';
+import { filter, firstValueFrom, tap } from 'rxjs';
 import { environment } from '../../../environment/environment';
 import { recordingDraft } from './recording-draft';
 
@@ -10,6 +11,8 @@ export class ProctoringService {
   readonly screenActive = signal(false);
   readonly pendingRecording = signal(false);
   readonly uploading = signal(false);
+  readonly recordingUploadPercent = signal(0);
+  readonly recordingUploadComplete = signal(false);
   readonly starting = signal(false);
   private finishPromise?: Promise<void>;
   private stream?: MediaStream;
@@ -28,6 +31,14 @@ export class ProctoringService {
   private liveRequestId = '';
   private pollingLive = false;
   private preview?: HTMLVideoElement;
+  private captureMode?: 'camera'|'screen'|'camera_screen';
+  private resumeCaptureMode?: 'camera'|'screen'|'camera_screen';
+  private resumeTestId = '';
+  private pausedStream?: MediaStream;
+  private pausedSourceStreams: MediaStream[] = [];
+  private preserveCaptureOnFinish = false;
+  private readonly watchedScreenTracks = new WeakSet<MediaStreamTrack>();
+  private uploadCompleteTimer?: number;
   currentTestId = '';
   private iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
   constructor(private http: HttpClient) {
@@ -86,7 +97,7 @@ export class ProctoringService {
       } catch {
         this.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       }
-      await this.initializeSession(testId, this.stream, preview, 'Test');
+      await this.initializeSession(testId, this.stream, preview, 'Test', 'camera');
     } catch (error) {
       this.stopWithoutUpload();
       throw error;
@@ -96,20 +107,20 @@ export class ProctoringService {
   }
 
   async startScreenOnly(testId: string, preview: HTMLVideoElement): Promise<void> {
-    await this.restorePromise;
     if (this.active() || this.starting()) return;
-    if (this.pendingRecording()) throw new Error('Please retry the previous recording upload first.');
     this.starting.set(true);
+    const screenCapture = this.capturePortalScreen();
     try {
-      const screenStream = await this.capturePortalScreen();
+      await this.restorePromise;
+      if (this.pendingRecording()) {
+        (await screenCapture)?.getTracks().forEach(track => track.stop());
+        throw new Error('Please retry the previous recording upload first.');
+      }
+      const screenStream = await screenCapture;
       if (!screenStream) throw new Error('Screen sharing is not supported in this browser.');
       this.sourceStreams = [screenStream];
-      this.screenActive.set(true);
-      screenStream.getVideoTracks()[0]?.addEventListener('ended', () => {
-        this.screenActive.set(false);
-        this.violation('screen_share_stopped');
-      });
-      await this.initializeSession(testId, screenStream, preview, 'Test');
+      this.watchScreenStream(screenStream);
+      await this.initializeSession(testId, screenStream, preview, 'Test', 'screen');
     } catch (error) {
       this.stopWithoutUpload();
       throw error;
@@ -118,12 +129,65 @@ export class ProctoringService {
     }
   }
 
+  async finishForFullscreenExit(): Promise<void> {
+    if (!this.active()) return;
+    this.resumeCaptureMode = this.captureMode;
+    this.resumeTestId = this.currentTestId;
+    this.preserveCaptureOnFinish = this.captureMode === 'screen';
+    this.pausedStream = this.preserveCaptureOnFinish ? this.stream : undefined;
+    this.pausedSourceStreams = this.preserveCaptureOnFinish ? this.sourceStreams : [];
+    await this.finish();
+  }
+
+  async resumeAfterFullscreen(testId: string, preview: HTMLVideoElement): Promise<void> {
+    const captureMode = this.resumeCaptureMode;
+    const resumeTestId = this.resumeTestId || testId;
+    if (!captureMode) throw new Error('The previous monitoring mode could not be restored.');
+    if (this.active() || this.starting()) return;
+    if (this.pendingRecording()) throw new Error('Please retry the previous recording upload first.');
+
+    const pausedStream = this.pausedStream;
+    if (pausedStream?.getVideoTracks().some(track => track.readyState === 'live')) {
+      this.starting.set(true);
+      this.stream = pausedStream;
+      this.sourceStreams = this.pausedSourceStreams;
+      if (captureMode === 'screen') this.watchScreenStream(pausedStream);
+      try {
+        await this.initializeSession(resumeTestId, pausedStream, preview, 'Test', captureMode);
+        this.pausedStream = undefined;
+        this.pausedSourceStreams = [];
+      } catch (error) {
+        this.stopWithoutUpload();
+        this.pausedStream = undefined;
+        this.pausedSourceStreams = [];
+        throw error;
+      } finally {
+        this.starting.set(false);
+      }
+      this.resumeCaptureMode = undefined;
+      this.resumeTestId = '';
+      return;
+    }
+
+    this.pausedStream = undefined;
+    this.pausedSourceStreams = [];
+    if (captureMode === 'screen') {
+      await this.startScreenOnly(resumeTestId, preview);
+    } else if (captureMode === 'camera') {
+      await this.start(resumeTestId, preview);
+    } else {
+      throw new Error('This exam monitoring mode cannot be resumed automatically.');
+    }
+    this.resumeCaptureMode = undefined;
+    this.resumeTestId = '';
+  }
+
   async startWithStream(testId: string, stream: MediaStream, preview: HTMLVideoElement, testType: 'Test'|'LiveTest' = 'LiveTest'): Promise<void> {
     await this.restorePromise;
     if (this.active()) return;
     if (this.pendingRecording()) throw new Error('Please retry the previous recording upload first.');
     this.stream = stream;
-    try { await this.initializeSession(testId, stream, preview, testType); }
+    try { await this.initializeSession(testId, stream, preview, testType, 'camera'); }
     catch (error) { this.stopWithoutUpload(); throw error; }
   }
 
@@ -157,7 +221,7 @@ export class ProctoringService {
 
     try {
       const output = screenStream ? await this.createCompositeStream(screenStream, cameraStream) : cameraStream;
-      await this.initializeSession(testId, output, preview, 'LiveTest');
+      await this.initializeSession(testId, output, preview, 'LiveTest', screenStream ? 'camera_screen' : 'camera');
     } catch (error) {
       this.stopWithoutUpload();
       throw error;
@@ -201,13 +265,14 @@ export class ProctoringService {
     return output;
   }
 
-  private async initializeSession(testId: string, stream: MediaStream, preview: HTMLVideoElement | undefined, testType: 'Test'|'LiveTest'): Promise<void> {
+  private async initializeSession(testId: string, stream: MediaStream, preview: HTMLVideoElement | undefined, testType: 'Test'|'LiveTest', captureMode: 'camera'|'screen'|'camera_screen'): Promise<void> {
     this.stream = stream;
     this.currentTestId = testId;
+    this.captureMode = captureMode;
     if (preview) this.bindPreview(preview);
     else if (this.preview) this.bindPreview(this.preview);
     if (this.preview) await this.preview.play().catch(() => undefined);
-    const response = await firstValueFrom(this.http.post<any>(`${environment.apiUrl}/proctoring/sessions`, { testId, consent: true, testType }));
+    const response = await firstValueFrom(this.http.post<any>(`${environment.apiUrl}/proctoring/sessions`, { testId, consent: true, testType, captureMode }));
     this.sessionId = response.data._id;
     await this.loadIceConfig();
     const mimeType = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(type => MediaRecorder.isTypeSupported(type));
@@ -242,23 +307,45 @@ export class ProctoringService {
     if (this.recorder && this.recorder.state !== 'inactive') {
       await new Promise<void>(resolve => { this.recorder!.onstop = () => resolve(); this.recorder!.stop(); });
     }
-    this.stream?.getTracks().forEach(track => track.stop());
-    this.sourceStreams.forEach(source => source.getTracks().forEach(track => track.stop()));
-    if (this.compositeFrame !== undefined) cancelAnimationFrame(this.compositeFrame);
     this.active.set(false);
     this.screenActive.set(false);
+    const preserveCapture = this.preserveCaptureOnFinish;
+    if (!preserveCapture) {
+      this.stream?.getTracks().forEach(track => track.stop());
+      this.sourceStreams.forEach(source => source.getTracks().forEach(track => track.stop()));
+    }
+    if (this.compositeFrame !== undefined) cancelAnimationFrame(this.compositeFrame);
     this.pendingRecording.set(true);
     this.uploading.set(true);
+    this.recordingUploadPercent.set(0);
+    this.recordingUploadComplete.set(false);
+    if (this.uploadCompleteTimer) clearTimeout(this.uploadCompleteTimer);
     try {
       const mimeType = (this.recorder?.mimeType || this.recordedMime).startsWith('video/mp4') ? 'video/mp4' : 'video/webm';
       const blob = new Blob(this.chunks, { type: mimeType });
       try { await recordingDraft(this.draftOwner, { owner: this.draftOwner, sessionId: this.sessionId, blob }); } catch { /* Retain the in-memory recording on quota/storage failure. */ }
       await firstValueFrom(this.http.post(`${environment.apiUrl}/proctoring/sessions/${this.sessionId}/end`, {}));
       const form = new FormData(); form.append('recording', blob, `exam-${Date.now()}.${mimeType === 'video/mp4' ? 'mp4' : 'webm'}`);
-      await firstValueFrom(this.http.post(`${environment.apiUrl}/proctoring/sessions/${this.sessionId}/complete`, form));
+      await firstValueFrom(this.http.post(`${environment.apiUrl}/proctoring/sessions/${this.sessionId}/complete`, form, {
+        observe: 'events',
+        reportProgress: true
+      }).pipe(
+        tap(event => {
+          if (event.type === HttpEventType.UploadProgress && event.total) {
+            this.recordingUploadPercent.set(Math.min(99, Math.floor(event.loaded / event.total * 100)));
+          } else if (event.type === HttpEventType.Response) {
+            this.recordingUploadPercent.set(100);
+          }
+        }),
+        filter(event => event.type === HttpEventType.Response)
+      ));
       try { await recordingDraft(this.draftOwner, null); } catch { /* A later retry is idempotent. */ }
       this.pendingRecording.set(false);
-      this.reset();
+      this.recordingUploadPercent.set(100);
+      this.recordingUploadComplete.set(true);
+      this.uploadCompleteTimer = window.setTimeout(() => this.recordingUploadComplete.set(false), 1800);
+      this.reset(preserveCapture);
+      this.preserveCaptureOnFinish = false;
     } finally {
       this.uploading.set(false);
     }
@@ -269,12 +356,25 @@ export class ProctoringService {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     if (this.snapshotTimer) clearInterval(this.snapshotTimer);
     this.stopLiveSharing();
+    this.active.set(false);
+    this.screenActive.set(false);
     if (this.recorder?.state !== 'inactive') this.recorder?.stop();
     this.stream?.getTracks().forEach(track => track.stop());
     this.reset();
   }
 
   private heartbeat() { this.http.patch(`${environment.apiUrl}/proctoring/sessions/${this.sessionId}/heartbeat`, {}).subscribe(); }
+  private watchScreenStream(stream: MediaStream): void {
+    this.screenActive.set(true);
+    const track = stream.getVideoTracks()[0];
+    if (!track || this.watchedScreenTracks.has(track)) return;
+    this.watchedScreenTracks.add(track);
+    track.addEventListener('ended', () => {
+      if (!this.active()) return;
+      this.screenActive.set(false);
+      this.violation('screen_share_stopped');
+    });
+  }
   private async loadIceConfig(): Promise<void> {
     try {
       const response = await firstValueFrom(this.http.get<any>(`${environment.apiUrl}/proctoring/ice-config`));
@@ -334,17 +434,18 @@ export class ProctoringService {
     const form = new FormData(); form.append('snapshot', blob, `snapshot-${Date.now()}.jpg`);
     this.http.post(`${environment.apiUrl}/proctoring/sessions/${this.sessionId}/snapshot`, form).subscribe();
   }
-  private reset() {
+  private reset(preserveCapture = false) {
     this.stopLiveSharing();
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     if (this.snapshotTimer) clearInterval(this.snapshotTimer);
-    this.stream?.getTracks().forEach(track => track.stop());
+    if (!preserveCapture) this.stream?.getTracks().forEach(track => track.stop());
     if (this.compositeFrame !== undefined) cancelAnimationFrame(this.compositeFrame);
-    this.sourceStreams.forEach(source => source.getTracks().forEach(track => track.stop()));
+    if (!preserveCapture) this.sourceStreams.forEach(source => source.getTracks().forEach(track => track.stop()));
     this.active.set(false);
     this.screenActive.set(false);
     this.sessionId = '';
     this.currentTestId = '';
+    this.captureMode = undefined;
     this.chunks = [];
     this.stream = undefined;
     this.sourceStreams = [];

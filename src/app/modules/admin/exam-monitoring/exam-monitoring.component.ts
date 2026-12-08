@@ -11,6 +11,7 @@ interface ProctorSession {
   student?: { fullName?: string; email?: string; phone?: string };
   test?: { title?: string; name?: string };
   testModel: 'Test' | 'LiveTest';
+  captureMode?: 'camera' | 'screen' | 'camera_screen';
   status: string;
   online: boolean;
   lastHeartbeatAt?: string;
