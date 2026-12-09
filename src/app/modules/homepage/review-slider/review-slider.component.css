@@ -1,5 +1,5 @@
 :host{display:block}.review_slider{position:relative;overflow:hidden;padding-bottom:42px}.review_slider .swiper-slide{height:auto}.review_slider .swiper-pagination{bottom:8px}
 .review_slider .swiper-slide{display:flex;flex-direction:column;align-items:center;text-align:center}
-.review_slider .review_owner{justify-content:center}
+.review_slider .review_owner{justify-content:center;margin-bottom:12px}
 .review_slider .review_text{width:100%;text-align:center}
 .review_slider .review_rate{justify-content:center;margin-top:8px}

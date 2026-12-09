@@ -57,6 +57,31 @@ describe('TestHubComponent', () => {
     expect(cards[0].textContent).not.toContain('Submitted test');
   });
 
+  it('shows scheduled series dates before questions are added', () => {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    component.series.set([{
+      _id: 'series-1',
+      name: 'New Mains Series',
+      startDate: new Date().toISOString(),
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      testDates: [{
+        date: tomorrow.toISOString(),
+        time: '09:00',
+        duration: 120,
+        exam: { _id: 'exam-1', questionUids: [] }
+      }],
+      stage: 'mains'
+    }]);
+    fixture.detectChanges();
+
+    const card = fixture.nativeElement.querySelector('.series-card') as HTMLElement;
+    const schedule = card.querySelector('.series-schedule') as HTMLElement;
+    expect(schedule).toBeTruthy();
+    expect(card.textContent).toContain('New Mains Series');
+    expect(schedule.textContent).toContain('Exam Start Time');
+    expect(fixture.nativeElement.querySelector('.start-exam-action')).toBeNull();
+  });
+
   it('opens the existing test-start flow for tests and test-series exams from the hub', () => {
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);

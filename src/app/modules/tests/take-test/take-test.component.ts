@@ -868,6 +868,10 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   // Cleanup method
   ngOnDestroy() {
     console.log('TakeTestComponent destroying...');
+
+    if (!this.isTestSubmitted && this.test()) {
+      this.autoSave();
+    }
     
     // Set destroyed flag
     this.destroyed = true;
@@ -911,11 +915,6 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     document.removeEventListener('fullscreenchange', this.handleFullscreenChange.bind(this));
     document.removeEventListener('webkitfullscreenchange', this.handleFullscreenChange.bind(this));
     document.removeEventListener('keydown', this.examShortcutListener, true);
-    
-    // Auto-save on destroy
-    if (!this.isTestSubmitted && this.test()) {
-      this.autoSave();
-    }
     
     // Reset initialization flag
     this.isInitialized = false;

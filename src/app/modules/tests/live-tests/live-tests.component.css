@@ -102,23 +102,26 @@
 .table-actions button { min-height: 34px !important; padding: 0 8px !important; font-size: 12px !important; }
 .table-actions button mat-icon { width: 16px; height: 16px; font-size: 16px; }
 .tests-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: clamp(16px, 2vw, 24px); }
+.mains-page .tests-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mains-page .test-card {
-  border-radius: 16px;
+  border-radius: 14px;
   background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, .10);
+  box-shadow: 0 4px 18px rgba(18, 52, 86, .06);
 }
 .mains-page .card-accent { height: 4px; background: linear-gradient(90deg, #21a67a 0 54%, #f3b63e 54% 100%); }
-.mains-page .test-card mat-card-header { padding: 20px 20px 0; }
-.mains-page .test-card mat-card-title { font-size: 20px; font-weight: 500; line-height: 1.3; }
+.mains-page .test-card mat-card-header { padding: 20px 22px 0; }
+.mains-page .test-card mat-card-title { margin-bottom: 10px; font-size: 17px; font-weight: 500; line-height: 1.3; }
 .mains-page mat-card-subtitle { color: #173b3b; }
-.mains-page .schedule-row { margin-bottom: 7px; font-size: 14px; }
-.mains-page .duration-row { font-size: 16px; }
-.mains-page .availability-row { margin-top: 7px; font-size: 15px; }
-.mains-page .test-card mat-card-content { min-height: 145px; padding: 16px 20px 18px; color: #526d69; }
-.mains-page .description { min-height: 58px; margin-top: 6px; font-size: 14px; line-height: 1.6; }
-.mains-page .test-meta { gap: 8px 12px; padding-top: 12px; font-size: 13px; }
-.mains-page .test-card mat-card-actions { padding: 0 20px 20px; }
+.mains-page .schedule-row { margin-bottom: 5px; font-size: 12px; line-height: 1.35; }
+.mains-page .duration-row { font-size: 14px; }
+.mains-page .availability-row { margin-top: 7px; font-size: 13px; }
+.mains-page .test-card mat-card-content { min-height: 100px; padding: 8px 22px 0; color: #526d69; }
+.mains-page .description { min-height: 40px; margin: 4px 0; font-size: 12px; line-height: 1.5; }
+.mains-page .test-meta { grid-template-columns: repeat(3, max-content); justify-content: space-between; gap: 6px; padding-top: 10px; font-size: 12px; }
+.mains-page .test-meta span:last-child { grid-column: auto; }
+.mains-page .test-card mat-card-actions { margin-top: 8px; padding: 0 22px 14px; }
 .mains-page .student-actions button:first-child { border-color: #697979; color: #174c46; }
+.mains-page .student-actions button { min-height: 40px; padding: 0 10px; font-size: 12px; }
 .test-card { position: relative; overflow: hidden; border: 1px solid #dce9e4; border-radius: 18px; box-shadow: 0 8px 24px rgba(19, 59, 59, .06); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .test-card:hover { transform: translateY(-5px); border-color: #84c5b7; box-shadow: 0 16px 30px rgba(19, 96, 82, .13); }
 .card-accent { height: 5px; background: linear-gradient(90deg, #176b60, #d49b3c); }
@@ -719,4 +722,16 @@
   min-height: 36px;
   padding: 0 4px;
   font-size: 11px;
+}
+
+@media (max-width: 1150px) {
+  .mains-page .tests-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .mains-page .tests-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

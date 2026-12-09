@@ -34,6 +34,8 @@ export interface Test {
   totalMarks?: number;
   submitted?: boolean;
   reopenUntil?: string;
+  reopened?: boolean;
+  canTake?: boolean;
   subject?: string;
   optionalSubject?: string;
 }
@@ -240,10 +242,15 @@ export class TestService {
     return this.http.get<Test[]>(`${this.apiUrl}/tests`);
   }
 
-  getMainsTests(optionalSubject?: string): Observable<Test[]> {
+  getMainsTests(optionalSubject?: string, includeOptionalSubjects = false): Observable<Test[]> {
     const subject = optionalSubject?.trim();
+    const params: Record<string, string> = subject
+      ? { kind: 'mains', optionalSubject: subject }
+      : { kind: 'mains' };
+    if (includeOptionalSubjects) params['includeOptionalSubjects'] = 'true';
+
     return this.http.get<Test[]>(`${this.apiUrl}/tests`, {
-      params: subject ? { kind: 'mains', optionalSubject: subject } : { kind: 'mains' }
+      params
     });
   }
 

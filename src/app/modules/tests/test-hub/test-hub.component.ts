@@ -19,11 +19,13 @@ interface SeriesTestSlot {
   exam?: {
     _id?: string;
     startTime?: string;
+    endTime?: string;
     questionUids?: string[];
   };
   window?: {
     canTake?: boolean;
     waiting?: boolean;
+    endTime?: string;
   };
   result?: {
     score: number;
@@ -174,6 +176,13 @@ export class TestHubComponent implements OnInit, OnDestroy {
     const now = new Date(this.now());
     const start = new Date(item.startDate);
     const end = new Date(item.endDate);
+    const slotEndTimes = item.testDates.map(slot => {
+      const examEnd = slot.exam?.endTime ? new Date(slot.exam.endTime).getTime() : NaN;
+      return Number.isFinite(examEnd)
+        ? examEnd
+        : this.slotStart(slot) + Number(slot.duration || 120) * 60_000;
+    }).filter(Number.isFinite);
+    if (slotEndTimes.length && Math.max(...slotEndTimes) < this.now()) return 'completed';
     if (this.isBeforeToday(end, now)) return 'completed';
     if (this.isAfterToday(start, now)) return 'upcoming';
     return 'available';
@@ -187,7 +196,13 @@ export class TestHubComponent implements OnInit, OnDestroy {
   }
 
   canStartSlot(slot: SeriesTestSlot): boolean {
-    return !slot.result && !!slot.exam && !!slot.exam._id && !!slot.exam.questionUids?.length && !!slot.window?.canTake;
+    const endTime = new Date(slot.window?.endTime || slot.exam?.endTime || '').getTime();
+    return !slot.result &&
+      !!slot.exam &&
+      !!slot.exam._id &&
+      !!slot.exam.questionUids?.length &&
+      !!slot.window?.canTake &&
+      (!Number.isFinite(endTime) || this.now() <= endTime);
   }
 
   startTest(test: TestHubTest): void {

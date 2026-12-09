@@ -10,6 +10,7 @@ import { LiveTestService } from '../../shared/services/live-test.service';
 import { PublicPlanService } from '../../shared/services/public-plan.service';
 import { TestService } from '../../shared/services/test.service';
 import { UserService } from '../../shared/services/user.service';
+import { AutoSaveService } from '../../shared/services/auto-save.service';
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
@@ -39,12 +40,59 @@ describe('DashboardComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('only enables starting a dashboard test during its active window', () => {
+    const now = Date.now();
+    const test = {
+      _id: 'test',
+      title: 'Test',
+      description: '',
+      startTime: new Date(now - 60_000).toISOString(),
+      endTime: new Date(now + 60_000).toISOString(),
+      duration: 30,
+      questions: []
+    };
+
+    expect(component.canStartUpcomingTest(test)).toBeTrue();
+    expect(component.canStartUpcomingTest({
+      ...test,
+      startTime: new Date(now + 60_000).toISOString()
+    })).toBeFalse();
+    expect(component.canStartUpcomingTest({
+      ...test,
+      endTime: new Date(now - 60_000).toISOString()
+    })).toBeFalse();
+  });
+
+  it('shows an active test with saved, unsubmitted progress as a re-attempt', () => {
+    const now = Date.now();
+    component.upcomingTests.set([{
+      _id: 'unfinished-test',
+      title: 'Unfinished test',
+      description: '',
+      startTime: new Date(now - 60_000).toISOString(),
+      endTime: new Date(now + 60_000).toISOString(),
+      duration: 30,
+      questions: [],
+      stage: 'mains'
+    }]);
+    spyOn(TestBed.inject(AutoSaveService), 'loadProgress').and.returnValue({
+      testId: 'unfinished-test',
+      answers: [null],
+      timestamp: now,
+      timeLeft: 1200
+    });
+
+    component.refreshInterruptedTests();
+
+    expect(component.interruptedTests().map(test => test.testId)).toEqual(['unfinished-test']);
+  });
 });
 
 describe('filterUpcomingTests', () => {
   const now = new Date(2026, 9, 8, 12).getTime();
 
-  it('keeps unsubmitted, unexpired tests scheduled for today or later', () => {
+  it('keeps unsubmitted upcoming and currently active tests', () => {
     const tests = [
       { _id: 'future', title: 'Future', description: '', startTime: '2026-10-09T00:00:00', endTime: '2026-10-09T23:59:59', duration: 30, questions: [], submitted: false },
       { _id: 'today', title: 'Today', description: '', startTime: '2026-10-08T01:00:00', endTime: '2026-10-08T23:59:59', duration: 30, questions: [], submitted: false },
@@ -53,7 +101,7 @@ describe('filterUpcomingTests', () => {
       { _id: 'expired', title: 'Expired', description: '', startTime: '2026-10-09T00:00:00', endTime: '2026-10-07T23:59:59', duration: 30, questions: [], submitted: false }
     ];
 
-    expect(filterUpcomingTests(tests, now).map(test => test._id)).toEqual(['future', 'today']);
+    expect(filterUpcomingTests(tests, now).map(test => test._id)).toEqual(['future', 'today', 'yesterday']);
   });
 
   it('uses an active reopen deadline instead of the original expiry', () => {
@@ -62,6 +110,14 @@ describe('filterUpcomingTests', () => {
     ];
 
     expect(filterUpcomingTests(tests, now).map(test => test._id)).toEqual(['reopened']);
+  });
+
+  it('keeps already-started tests visible while their test window is still active', () => {
+    const tests = [
+      { _id: 'active', title: 'Active', description: '', startTime: '2026-10-07T10:00:00', endTime: '2026-10-09T10:00:00', duration: 30, questions: [], submitted: false }
+    ];
+
+    expect(filterUpcomingTests(tests, now).map(test => test._id)).toEqual(['active']);
   });
 });
 
@@ -93,16 +149,17 @@ describe('Test Series status', () => {
 describe('filterUpcomingSeriesExams', () => {
   const now = new Date(2026, 9, 8, 12).getTime();
 
-  it('keeps only future, unsubmitted exams that are still upcoming', () => {
+  it('keeps upcoming and available unsubmitted exams, excluding open and closed ones', () => {
     const exams = [
       { id: 'future', startTime: new Date(2026, 9, 8, 13) },
       { id: 'open', startTime: new Date(2026, 9, 8, 11) },
-      { id: 'available', startTime: new Date(2026, 9, 8, 13), window: { canTake: true } },
+      { id: 'in-progress', startTime: new Date(2026, 9, 8, 11), endTime: new Date(2026, 9, 8, 13) },
+      { id: 'available', startTime: new Date(2026, 9, 8, 11), window: { canTake: true } },
       { id: 'submitted', startTime: new Date(2026, 9, 8, 13), result: { score: 10 } },
       { id: 'closed', startTime: new Date(2026, 9, 8, 13), seriesEndDate: new Date(2026, 9, 7) }
     ];
 
-    expect(filterUpcomingSeriesExams(exams, now).map(exam => exam.id)).toEqual(['future']);
+    expect(filterUpcomingSeriesExams(exams, now).map(exam => exam.id)).toEqual(['future', 'in-progress', 'available']);
   });
 });
 
