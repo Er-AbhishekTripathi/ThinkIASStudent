@@ -2095,22 +2095,39 @@
 .fullscreen-share-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 16px 12px;padding:10px 14px;background:#fff8e1;border:1px solid #ffcc80;border-radius:8px;color:#704d12}.fullscreen-share-notice button{flex-shrink:0}@media(max-width:650px){.fullscreen-share-notice{align-items:stretch;flex-direction:column;margin-inline:8px}.fullscreen-share-notice button{width:100%}}
 
 .test-wrapper {
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   min-height: 0;
+  overflow: hidden;
+}
+
+.test-grid {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .question-panel {
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
+  gap: 12px;
 }
 
 .question-card {
-  flex: 0 0 auto;
-  min-height: 320px;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-bottom: 0;
 }
 
 .question-card ::ng-deep .mat-card-content {
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.question-card .question-text {
+  max-height: none;
+  overflow: visible;
 }
 
 .question-card .options-grid {
@@ -2119,14 +2136,65 @@
   overflow: visible;
 }
 
-@media (max-height: 700px) {
-  .question-card {
-    min-height: 280px;
-  }
+.navigation-buttons {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  margin: 0;
 }
 
 .test-wrapper > .fullscreen-warning {
   position: fixed !important;
   inset: 0 !important;
   z-index: 10000 !important;
+}
+
+.test-wrapper > .fullscreen-share-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10001 !important;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.68);
+}
+
+.fullscreen-share-dialog {
+  display: flex;
+  width: min(460px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  color: #334155;
+  text-align: center;
+}
+
+.fullscreen-share-dialog > mat-icon {
+  width: 48px;
+  height: 48px;
+  color: #2563eb;
+  font-size: 48px;
+}
+
+.fullscreen-share-dialog h2,
+.fullscreen-share-dialog p {
+  margin: 0;
+}
+
+.fullscreen-share-dialog h2 {
+  color: #1e293b;
+  font-size: 1.25rem;
+}
+
+.fullscreen-share-dialog p {
+  line-height: 1.5;
+}
+
+.fullscreen-share-dialog button {
+  margin-top: 6px;
 }

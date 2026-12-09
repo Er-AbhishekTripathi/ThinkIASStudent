@@ -40,7 +40,7 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
       (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() > now.getDate());
     return isAfter(startDate) ? 'upcoming' : isBefore(endDate) ? 'completed' : 'available';
   }
-  get filtered(){return this.series.filter(item=>(this.status==='all'||this.state(item)===this.status)&&[item.name,item.nameHi,item.nameHindi,item.description,item.descriptionHi,item.descriptionHindi].join(' ').toLowerCase().includes(this.search.toLowerCase()));}
+  get filtered(){return this.series.filter(item=>this.state(item)!=='completed'&&(this.status==='all'||this.state(item)===this.status)&&[item.name,item.nameHi,item.nameHindi,item.description,item.descriptionHi,item.descriptionHindi].join(' ').toLowerCase().includes(this.search.toLowerCase()));}
   seriesText(item:any, field:'name'|'description'|'intro'):string {
     const hindi = item?.[`${field}Hi`] ?? item?.[`${field}Hindi`];
     return this.language.content(item?.[field], hindi);

@@ -28,7 +28,8 @@ describe('LiveTestsComponent', () => {
             getMainsTests: (subject?: string) => {
               mainsSubjectsRequested.push(subject || '');
               return of([]);
-            }
+            },
+            getTestById: () => of({})
           }
         },
         {
@@ -100,6 +101,24 @@ describe('LiveTestsComponent', () => {
     };
 
     expect(component.canStartTest(expiredTest)).toBeFalse();
+  });
+
+  it('opens the existing rules and introduction flow for a Test Center series launch', () => {
+    const exam = {
+      _id: 'series-exam',
+      title: 'Series exam',
+      startTime: new Date(Date.now() - 60_000).toISOString(),
+      endTime: new Date(Date.now() - 30_000).toISOString()
+    };
+    spyOn(TestBed.inject(TestService), 'getTestById').and.returnValue(of(exam as any));
+    const showRules = spyOn(component, 'showTestRules');
+    component['requestedStartTestId'] = 'series-exam';
+    component['requestedStartFromSeries'] = true;
+    component['requestedStartHandled'] = false;
+
+    component['tryAutoStartRequestedTest']([]);
+
+    expect(showRules).toHaveBeenCalledWith(exam, true);
   });
 
   it('formats long test countdowns with days and a live time value', () => {

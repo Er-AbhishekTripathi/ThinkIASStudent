@@ -3,6 +3,27 @@
 .cdk-global-overlay-wrapper {
 	z-index: 3000 !important;
 }
+
+.cdk-overlay-pane.live-test-modal-pane {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+.live-test-modal-pane .mat-mdc-dialog-container,
+.live-test-modal-pane .mat-mdc-dialog-surface {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: 100%;
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* Global Styles */
 * {
   margin: 0;
@@ -148,9 +169,10 @@ body {
 }
 
 .content-wrapper > router-outlet + * > :first-child {
-  width: 100%;
-  max-width: none;
+  width: 100% !important;
+  max-width: none !important;
   min-width: 0;
+  margin-inline: 0 !important;
 }
 
 /* .container {

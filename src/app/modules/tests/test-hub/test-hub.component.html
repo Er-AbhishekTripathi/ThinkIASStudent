@@ -102,7 +102,7 @@
 
             <div class="slot-action">
               <small class="countdown" *ngIf="waiting(slot)">{{ slotCountdown(slot) }}</small>
-              <a [routerLink]="seriesRoute(item.stage)" *ngIf="canStartSlot(slot)">{{ 'Start exam' | t }}</a>
+              <button type="button" class="start-exam-action" *ngIf="canStartSlot(slot)" (click)="startSeriesTest(slot, item.stage)">{{ 'Start exam' | t }}</button>
               <span class="slot-status completed" *ngIf="slot.result">{{ 'Completed' | t }}</span>
               <span class="slot-status closed" *ngIf="!slot.result && !waiting(slot) && !canStartSlot(slot)">
                 {{ slot.exam && !slot.exam.questionUids?.length ? ('Questions not added' | t) : ('Window closed' | t) }}
@@ -171,9 +171,9 @@
             <a class="intro-action" [routerLink]="testRoute(test.stage)">
               <mat-icon>menu_book</mat-icon>{{ 'Introduction' | t }}
             </a>
-            <a class="start-action" [routerLink]="testRoute(test.stage)">
+            <button type="button" class="start-action" [disabled]="!canStartTest(test)" (click)="startTest(test)">
               <mat-icon>play_arrow</mat-icon>{{ 'Start Test' | t }}
-            </a>
+            </button>
           </div>
         </div>
       </article>

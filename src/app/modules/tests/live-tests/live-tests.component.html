@@ -158,6 +158,7 @@
 </div>
 
 <!-- Test introduction popup -->
+<ng-template #introductionDialog>
 <div class="introduction-modal-overlay" *ngIf="showIntroductionModal" (click)="closeIntroduction()">
   <section class="introduction-modal" role="dialog" aria-modal="true" aria-labelledby="introduction-title"
     (click)="$event.stopPropagation()">
@@ -199,13 +200,15 @@
     </footer>
   </section>
 </div>
+</ng-template>
 
 <!-- Rules & Intro Modal -->
+<ng-template #rulesDialog>
 <div class="rules-modal-overlay" *ngIf="showRulesModal">
   <div class="rules-modal" [class.intro-mode]="showIntroPage">
     <div class="rules-modal-header">
       <!-- Rules Mode Header -->
-      <div *ngIf="!showIntroPage">
+      <div *ngIf="!showIntroPage" class="rules-heading">
         <h2 *ngIf="rulesLanguage === 'english'">Important Test Rules</h2>
         <h2 *ngIf="rulesLanguage === 'hindi'">महत्वपूर्ण परीक्षा नियम</h2>
 
@@ -218,7 +221,7 @@
       </div>
 
       <!-- Intro Page Mode Header -->
-      <div *ngIf="showIntroPage">
+      <div *ngIf="showIntroPage" class="rules-intro-heading">
         <h2>{{ selectedTest?.title }}</h2>
         <div class="introduction-language-toggle">
           <button type="button" [class.active]="rulesLanguage === 'english'"
@@ -381,3 +384,4 @@
     </div>
   </div>
 </div>
+</ng-template>

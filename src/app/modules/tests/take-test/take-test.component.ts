@@ -305,13 +305,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
       error: (error) => {
         console.error('Error loading test:', error);
         this.loading.set(false);
-        const code = error?.error?.code;
-        const message = code === 'SEB_REQUIRED'
-          ? 'Open this exam using the configured Safe Exam Browser.'
-          : code === 'SEB_CONFIG_MISSING'
-            ? 'Safe Exam Browser is not configured for this exam. Please contact your administrator.'
-            : 'Error loading test. Please try again.';
-        this.snackBar.open(message, 'Close', { duration: 6000 });
+        this.snackBar.open('Error loading test. Please try again.', 'Close', { duration: 6000 });
 
         // Exit fullscreen if active
         if (this.fullscreenService.isFullscreen()) {
@@ -553,7 +547,12 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private canRunExamTimer(): boolean {
     return this.isFullscreen &&
+      !this.showFullscreenWarning &&
       !this.monitoringResumeRequired &&
+      !this.monitoringResumeFailed &&
+      !this.recordingFinishing &&
+      !this.proctoring.pendingRecording() &&
+      !this.proctoring.uploading() &&
       !this.isTestSubmitted &&
       !this.isSubmitting &&
       !this.destroyed &&
@@ -709,14 +708,23 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
 
     const optionData = option as Record<string, unknown>;
     const optionText = optionData['optionText'];
-    if (typeof optionText === 'string') return optionText;
     const localizedText = optionText && typeof optionText === 'object'
       ? optionText as Record<string, unknown>
       : optionData;
 
     const candidates = this.selectedLanguage === 'hindi'
-      ? [localizedText['hindi'], localizedText['hi']]
-      : [localizedText['english'], localizedText['en']];
+      ? [
+          localizedText['hindi'], localizedText['hi'],
+          optionData['hindi'], optionData['hi'],
+          localizedText['english'], localizedText['en'],
+          optionData['english'], optionData['en'], optionText
+        ]
+      : [
+          localizedText['english'], localizedText['en'],
+          optionData['english'], optionData['en'],
+          localizedText['hindi'], localizedText['hi'],
+          optionData['hindi'], optionData['hi'], optionText
+        ];
 
     return candidates.find((text): text is string => typeof text === 'string' && text.trim().length > 0) ?? '';
   }
@@ -863,13 +871,9 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     
     // Set destroyed flag
     this.destroyed = true;
-    if (!this.isTestSubmitted) {
-      this.proctoring.stopWithoutUpload();
-    } else if (this.proctoring.active()) {
-      this.finishProctoringRecording().catch(error => {
-        console.error('Recording upload failed after leaving the test.', error);
-      });
-    }
+    this.proctoring.finishForExamExit().catch(error => {
+      console.error('Recording upload failed after leaving the test.', error);
+    });
     
     // Clear timers
     this.stopTimer();

@@ -1,12 +1,12 @@
 
-import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
@@ -49,6 +49,15 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   private snackBar = inject(MatSnackBar);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private rulesDialogRef?: MatDialogRef<unknown>;
+  private introductionDialogRef?: MatDialogRef<unknown>;
+  private autoStartTestSubscription?: Subscription;
+  private requestedStartTestId = '';
+  private requestedStartFromSeries = false;
+  private requestedStartHandled = false;
+
+  @ViewChild('rulesDialog') rulesDialog!: TemplateRef<unknown>;
+  @ViewChild('introductionDialog') introductionDialog!: TemplateRef<unknown>;
 
   tests = signal<any[]>([]);
   now = Date.now();
@@ -96,11 +105,14 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   agreeToRules = false;
   agreeToIntro = false; // New flag for intro page agreement
   selectedTest: any = null;
+  private selectedTestAvailabilityConfirmed = false;
   showIntroductionModal = false;
   introductionTest: any = null;
 
   ngOnInit() {
     this.optionalSubjectFilter = this.route.snapshot.queryParamMap.get('optionalSubject')?.trim() || '';
+    this.requestedStartTestId = this.route.snapshot.queryParamMap.get('startTestId') || '';
+    this.requestedStartFromSeries = this.route.snapshot.queryParamMap.get('startFromSeries') === 'true';
     this.queryParamsSubscription = this.route.queryParamMap.subscribe((params) => {
       const optionalSubject = params.get('optionalSubject')?.trim() || '';
       if (optionalSubject === this.optionalSubjectFilter) return;
@@ -143,6 +155,9 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.clock) clearInterval(this.clock);
     this.queryParamsSubscription?.unsubscribe();
+    this.autoStartTestSubscription?.unsubscribe();
+    this.rulesDialogRef?.close();
+    this.introductionDialogRef?.close();
   }
   countdown(test: any): string {
     if (!test?.startTime) return '';
@@ -164,10 +179,12 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
         next: (tests) => {
           this.tests.set(tests);
           this.loading.set(false);
+          this.tryAutoStartRequestedTest(tests);
         },
         error: (error) => {
           this.snackBar.open('Error loading tests', 'Close', { duration: 3000 });
           this.loading.set(false);
+          this.tryAutoStartRequestedTest([]);
         }
       });
     } else {
@@ -178,13 +195,34 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
         next: (tests) => {
           this.tests.set(tests);
           this.loading.set(false);
+          this.tryAutoStartRequestedTest(tests);
         },
         error: (error) => {
           this.snackBar.open('Error loading tests', 'Close', { duration: 3000 });
           this.loading.set(false);
+          this.tryAutoStartRequestedTest([]);
         }
       });
     }
+  }
+
+  private tryAutoStartRequestedTest(tests: any[]): void {
+    if (!this.requestedStartTestId || this.requestedStartHandled) return;
+    this.requestedStartHandled = true;
+
+    const test = tests.find(item => item._id === this.requestedStartTestId);
+    if (test) {
+      this.showTestRules(test, this.requestedStartFromSeries);
+      return;
+    }
+
+    this.autoStartTestSubscription = this.testService.getTestById(this.requestedStartTestId).subscribe({
+      next: requestedTest => this.showTestRules(requestedTest, this.requestedStartFromSeries),
+      error: error => {
+       console.error('Unable to load the Test Center exam.', error);
+       this.snackBar.open(error.error?.message || 'Unable to open this exam. Please try again.', 'Close', { duration: 5000 });
+      }
+    });
   }
 
   openCreateTestDialog(test?: any) {
@@ -246,10 +284,12 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     return isTestExpired(test, this.now);
   }
 
-  showTestRules(test: any) {
-    if (this.canStartTest(test)) {
+  showTestRules(test: any, availabilityConfirmed = false) {
+    if (availabilityConfirmed || this.canStartTest(test)) {
       this.selectedTest = test;
+      this.selectedTestAvailabilityConfirmed = availabilityConfirmed;
       this.showRulesModal = true;
+      this.rulesDialogRef = this.openModal(this.rulesDialog);
       this.showIntroPage = false; // Start with rules page
       this.agreeToRules = false;
       this.agreeToIntro = false;
@@ -266,9 +306,12 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   }
 
   cancelStartTest() {
+    this.rulesDialogRef?.close();
+    this.rulesDialogRef = undefined;
     this.showRulesModal = false;
     this.showIntroPage = false;
     this.selectedTest = null;
+    this.selectedTestAvailabilityConfirmed = false;
     this.agreeToRules = false;
     this.agreeToIntro = false;
   }
@@ -285,17 +328,20 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
 
   proceedToTest() {
     if (this.agreeToIntro && this.selectedTest) {
+      this.rulesDialogRef?.close();
+      this.rulesDialogRef = undefined;
       this.showRulesModal = false;
       this.showIntroPage = false;
-      this.startTest(this.selectedTest);
+      this.startTest(this.selectedTest, this.selectedTestAvailabilityConfirmed);
       this.selectedTest = null;
+      this.selectedTestAvailabilityConfirmed = false;
       this.agreeToRules = false;
       this.agreeToIntro = false;
     }
   }
 
-  startTest(test: any) {
-    if (this.canStartTest(test)) {
+  startTest(test: any, availabilityConfirmed = false) {
+    if (availabilityConfirmed || this.canStartTest(test)) {
       this.router.navigate(['/take-test', test._id]);
     }
   }
@@ -308,11 +354,27 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     this.introductionTest = test;
     this.rulesLanguage = localStorage.getItem('preferredLanguage') === 'hi' ? 'hindi' : 'english';
     this.showIntroductionModal = true;
+    this.introductionDialogRef = this.openModal(this.introductionDialog);
   }
 
   closeIntroduction() {
+    this.introductionDialogRef?.close();
+    this.introductionDialogRef = undefined;
     this.showIntroductionModal = false;
     this.introductionTest = null;
+  }
+
+  private openModal(template: TemplateRef<unknown>): MatDialogRef<unknown> {
+    return this.dialog.open(template, {
+      width: '100vw',
+      height: '100dvh',
+      maxWidth: '100vw',
+      maxHeight: '100dvh',
+      panelClass: 'live-test-modal-pane',
+      hasBackdrop: false,
+      disableClose: true,
+      autoFocus: false
+    });
   }
 
   getIntroContent(test: any): string {

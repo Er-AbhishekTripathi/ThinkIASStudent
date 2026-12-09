@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../../shared/services/auth.service';
 import { TestService } from '../../../shared/services/test.service';
@@ -55,5 +55,36 @@ describe('TestHubComponent', () => {
     expect(cards.length).toBe(1);
     expect(cards[0].textContent).toContain('Available test');
     expect(cards[0].textContent).not.toContain('Submitted test');
+  });
+
+  it('opens the existing test-start flow for tests and test-series exams from the hub', () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    const startTime = new Date(Date.now() - 60_000).toISOString();
+    const endTime = new Date(Date.now() + 60_000).toISOString();
+
+    component.startTest({
+      _id: 'test-1',
+      title: 'Practice test',
+      description: '',
+      startTime,
+      endTime,
+      duration: 30,
+      questions: [],
+      stage: 'pre',
+      canTake: true
+    });
+    component.startSeriesTest({
+      date: new Date().toISOString(),
+      exam: { _id: 'series-exam-1', questionUids: ['question-1'] },
+      window: { canTake: true }
+    }, 'pre');
+
+    expect(router.navigate).toHaveBeenCalledWith(['/prelims-tests'], {
+      queryParams: { startTestId: 'test-1' }
+    });
+    expect(router.navigate).toHaveBeenCalledWith(['/prelims-tests'], {
+      queryParams: { startTestId: 'series-exam-1', startFromSeries: 'true' }
+    });
   });
 });

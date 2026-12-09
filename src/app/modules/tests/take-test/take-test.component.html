@@ -12,15 +12,21 @@
     <button mat-raised-button color="primary" type="button" *ngIf="!proctoring.active()" [disabled]="proctoring.starting() || proctoring.pendingRecording()" (click)="enableScreenRecording()"><mat-icon>screen_share</mat-icon> {{ 'Decline webcam and share screen' | t:'वेबकैम के बिना स्क्रीन साझा करें' }}</button>
     <button class="unmonitored" type="button" *ngIf="cameraUnavailable() && !proctoring.active()" [disabled]="proctoring.starting()" (click)="continueWithoutRecording()">{{ 'Continue without recording' | t:'रिकॉर्डिंग के बिना जारी रखें' }}</button>
   </section>
-  <div class="fullscreen-share-notice" *ngIf="showFullscreenWarning || monitoringResumeRequired" role="status">
-    <span *ngIf="showFullscreenWarning && !monitoringResumeRequired && !proctoring.active()">{{ 'Fullscreen was exited. Return to fullscreen to continue the exam.' | t:'फुल स्क्रीन बंद हो गई है। परीक्षा जारी रखने के लिए वापस फुल स्क्रीन पर जाएँ।' }}</span>
-    <span *ngIf="recordingFinishing || proctoring.uploading()">{{ 'Saving the recording from before fullscreen exit. Please wait.' | t:'फुल स्क्रीन बंद होने से पहले की रिकॉर्डिंग सेव हो रही है। कृपया प्रतीक्षा करें।' }}</span>
-    <span *ngIf="monitoringResumeRequired && !recordingFinishing && !proctoring.uploading() && !proctoring.pendingRecording() && showFullscreenWarning">{{ 'Recording stopped. Return to fullscreen; monitoring will resume automatically.' | t:'रिकॉर्डिंग रुक गई है। फुल स्क्रीन पर लौटें; निगरानी अपने आप फिर शुरू होगी।' }}</span>
-    <span *ngIf="!recordingFinishing && !proctoring.uploading() && !proctoring.pendingRecording() && !showFullscreenWarning && !monitoringResumeFailed">{{ 'Fullscreen is back. Monitoring is resuming automatically.' | t:'फुल स्क्रीन वापस आ गई है। निगरानी अपने आप फिर से शुरू हो रही है।' }}</span>
-    <span *ngIf="monitoringResumeFailed">{{ 'Monitoring could not resume automatically. Share your screen again to continue.' | t:'निगरानी अपने आप शुरू नहीं हो सकी। जारी रखने के लिए स्क्रीन फिर से साझा करें।' }}</span>
-    <span *ngIf="proctoring.pendingRecording() && !proctoring.uploading()">{{ 'Recording upload failed. Retry saving it before continuing.' | t:'रिकॉर्डिंग अपलोड नहीं हुई। आगे बढ़ने से पहले उसे फिर से सेव करें।' }}</span>
-    <button *ngIf="proctoring.pendingRecording() && !proctoring.uploading()" mat-raised-button color="primary" type="button" (click)="retryFullscreenRecording()">{{ 'Retry saving recording' | t:'रिकॉर्डिंग फिर से सेव करें' }}</button>
-    <button *ngIf="!proctoring.pendingRecording() && (showFullscreenWarning || monitoringResumeFailed)" mat-raised-button color="primary" type="button" [disabled]="recordingFinishing || proctoring.uploading() || proctoring.starting()" (click)="resumeExamMonitoring()">{{ showFullscreenWarning ? ('Return to fullscreen' | t:'फुल स्क्रीन पर वापस जाएँ') : ('Retry screen sharing' | t:'स्क्रीन शेयरिंग फिर से शुरू करें') }}</button>
+  <div class="fullscreen-share-overlay"
+       *ngIf="showFullscreenWarning || monitoringResumeRequired || monitoringResumeFailed || recordingFinishing || proctoring.pendingRecording() || proctoring.uploading()"
+       role="alertdialog" aria-modal="true" aria-labelledby="fullscreen-share-title">
+    <section class="fullscreen-share-dialog">
+      <mat-icon aria-hidden="true">screen_share</mat-icon>
+      <h2 id="fullscreen-share-title">{{ 'Exam paused' | t:'परीक्षा रोक दी गई है' }}</h2>
+      <p *ngIf="showFullscreenWarning && !monitoringResumeRequired && !proctoring.active()">{{ 'Fullscreen was exited. Return to fullscreen to continue the exam.' | t:'फुल स्क्रीन बंद हो गई है। परीक्षा जारी रखने के लिए वापस फुल स्क्रीन पर जाएँ।' }}</p>
+      <p *ngIf="recordingFinishing || proctoring.uploading()">{{ 'Saving the recording from before fullscreen exit. Please wait.' | t:'फुल स्क्रीन बंद होने से पहले की रिकॉर्डिंग सेव हो रही है। कृपया प्रतीक्षा करें।' }}</p>
+      <p *ngIf="monitoringResumeRequired && !recordingFinishing && !proctoring.uploading() && !proctoring.pendingRecording() && showFullscreenWarning">{{ 'Recording stopped. Return to fullscreen; monitoring will resume automatically.' | t:'रिकॉर्डिंग रुक गई है। फुल स्क्रीन पर लौटें; निगरानी अपने आप फिर शुरू होगी।' }}</p>
+      <p *ngIf="!recordingFinishing && !proctoring.uploading() && !proctoring.pendingRecording() && !showFullscreenWarning && !monitoringResumeFailed">{{ 'Fullscreen is back. Monitoring is resuming automatically.' | t:'फुल स्क्रीन वापस आ गई है। निगरानी अपने आप फिर से शुरू हो रही है।' }}</p>
+      <p *ngIf="monitoringResumeFailed">{{ 'Monitoring could not resume automatically. Share your screen again to continue.' | t:'निगरानी अपने आप शुरू नहीं हो सकी। जारी रखने के लिए स्क्रीन फिर से साझा करें।' }}</p>
+      <p *ngIf="proctoring.pendingRecording() && !proctoring.uploading()">{{ 'Recording upload failed. Retry saving it before continuing.' | t:'रिकॉर्डिंग अपलोड नहीं हुई। आगे बढ़ने से पहले उसे फिर से सेव करें।' }}</p>
+      <button *ngIf="proctoring.pendingRecording() && !proctoring.uploading()" mat-raised-button color="primary" type="button" (click)="retryFullscreenRecording()">{{ 'Retry saving recording' | t:'रिकॉर्डिंग फिर से सेव करें' }}</button>
+      <button *ngIf="!proctoring.pendingRecording() && (showFullscreenWarning || monitoringResumeFailed)" mat-raised-button color="primary" type="button" [disabled]="recordingFinishing || proctoring.uploading() || proctoring.starting()" (click)="resumeExamMonitoring()">{{ showFullscreenWarning ? ('Return to fullscreen' | t:'फुल स्क्रीन पर वापस जाएँ') : ('Retry screen sharing' | t:'स्क्रीन शेयरिंग फिर से शुरू करें') }}</button>
+    </section>
   </div>
 
   <!-- Top Bar -->
@@ -52,7 +58,7 @@
   </div>
 
   <!-- Test Form -->
-  <form [formGroup]="testForm" class="test-grid" [attr.inert]="monitoringResumeRequired || (showFullscreenWarning && proctoring.screenActive()) ? '' : null">
+  <form [formGroup]="testForm" class="test-grid" [attr.inert]="showFullscreenWarning || monitoringResumeRequired || monitoringResumeFailed || recordingFinishing || proctoring.pendingRecording() || proctoring.uploading() ? '' : null">
 
     <!-- LEFT PANEL (SINGLE QUESTION) -->
     <div class="question-panel">
@@ -191,18 +197,6 @@
 
   </form>
 
-  <!-- Fullscreen Warning Overlay -->
-  <div class="fullscreen-warning" *ngIf="showFullscreenWarning && !showSubmitDialog && !proctoring.active() && !monitoringResumeRequired">
-    <div class="warning-modal">
-      <mat-icon color="warn">fullscreen_exit</mat-icon>
-      <h2>{{ 'Fullscreen Required!' | t:'पूर्ण स्क्रीन आवश्यक है!' }}</h2>
-      <p>{{ 'This test must be taken in fullscreen mode.' | t:'यह टेस्ट पूर्ण स्क्रीन में देना आवश्यक है।' }}</p>
-      <p>{{ 'Please switch to fullscreen to continue.' | t:'जारी रखने के लिए पूर्ण स्क्रीन चालू करें।' }}</p>
-      <button mat-raised-button color="primary" (click)="enterFullscreen()">
-        {{ 'Switch to Fullscreen' | t:'पूर्ण स्क्रीन चालू करें' }}
-      </button>
-    </div>
-  </div>
 </div>
 
 <!-- LOADING -->

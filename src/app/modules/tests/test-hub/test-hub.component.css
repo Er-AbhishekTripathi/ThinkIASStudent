@@ -460,7 +460,8 @@
   white-space: nowrap;
 }
 
-.slot-action a {
+.slot-action a,
+.slot-action .start-exam-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -469,14 +470,17 @@
   border-radius: 8px;
   color: #102a43;
   background: #eef2f6;
+  font-family: inherit;
   font-size: 10px;
   font-weight: 750;
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.slot-action a:hover {
+.slot-action a:hover,
+.slot-action .start-exam-action:hover {
   background: #dfe8ed;
 }
 
@@ -634,7 +638,8 @@
   gap: 8px;
 }
 
-.test-actions a {
+.test-actions a,
+.test-actions button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -647,9 +652,12 @@
   font-size: 10px;
   font-weight: 750;
   text-decoration: none;
+  font-family: inherit;
+  cursor: pointer;
 }
 
-.test-actions a:hover {
+.test-actions a:hover,
+.test-actions button:hover:not(:disabled) {
   background: #f1f8f4;
 }
 
@@ -659,8 +667,14 @@
   background: #198754;
 }
 
-.test-actions .start-action:hover {
+.test-actions .start-action:hover:not(:disabled) {
   background: #146c43;
+}
+
+.test-actions .start-action:disabled {
+  border-color: #aab8b4;
+  background: #aab8b4;
+  cursor: not-allowed;
 }
 
 .test-actions mat-icon {

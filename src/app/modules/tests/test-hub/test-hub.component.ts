@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { Test, TestService } from '../../../shared/services/test.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
@@ -68,6 +68,7 @@ export class TestHubComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly testService = inject(TestService);
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   readonly currentUser = this.authService.currentUser;
 
   readonly heroEyebrow = computed(() => {
@@ -186,7 +187,23 @@ export class TestHubComponent implements OnInit, OnDestroy {
   }
 
   canStartSlot(slot: SeriesTestSlot): boolean {
-    return !slot.result && !!slot.exam && !!slot.exam.questionUids?.length && !!slot.window?.canTake;
+    return !slot.result && !!slot.exam && !!slot.exam._id && !!slot.exam.questionUids?.length && !!slot.window?.canTake;
+  }
+
+  startTest(test: TestHubTest): void {
+    if (this.canStartTest(test)) {
+      this.router.navigate([this.testRoute(test.stage)], {
+        queryParams: { startTestId: test._id }
+      });
+    }
+  }
+
+  startSeriesTest(slot: SeriesTestSlot, stage: ExamStage): void {
+    if (this.canStartSlot(slot) && slot.exam?._id) {
+      this.router.navigate([this.testRoute(stage)], {
+        queryParams: { startTestId: slot.exam._id, startFromSeries: 'true' }
+      });
+    }
   }
 
   slotStart(slot: SeriesTestSlot): number {

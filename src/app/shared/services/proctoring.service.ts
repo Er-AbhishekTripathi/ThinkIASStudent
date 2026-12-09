@@ -21,6 +21,7 @@ export class ProctoringService {
   private recorder?: MediaRecorder;
   private chunks: Blob[] = [];
   private sessionId = '';
+  private recordingId = '';
   private draftOwner = '';
   private recordedMime = 'video/webm';
   private readonly restorePromise: Promise<void>;
@@ -52,6 +53,7 @@ export class ProctoringService {
       const draft = await recordingDraft(this.draftOwner);
       if (draft) {
         this.sessionId = draft.sessionId;
+        this.recordingId = draft.recordingId || '';
         this.chunks = [draft.blob];
         this.recordedMime = draft.blob.type;
         this.pendingRecording.set(true);
@@ -137,6 +139,20 @@ export class ProctoringService {
     this.pausedStream = this.preserveCaptureOnFinish ? this.stream : undefined;
     this.pausedSourceStreams = this.preserveCaptureOnFinish ? this.sourceStreams : [];
     await this.finish();
+  }
+
+  async finishForExamExit(): Promise<void> {
+    this.preserveCaptureOnFinish = false;
+    this.resumeCaptureMode = undefined;
+    this.resumeTestId = '';
+    if (!this.active() && (!this.recorder || this.recorder.state === 'inactive')) {
+      this.stopCaptureTracks();
+    }
+    try {
+      await this.finish();
+    } finally {
+      this.stopCaptureTracks();
+    }
   }
 
   async resumeAfterFullscreen(testId: string, preview: HTMLVideoElement): Promise<void> {
@@ -274,6 +290,7 @@ export class ProctoringService {
     if (this.preview) await this.preview.play().catch(() => undefined);
     const response = await firstValueFrom(this.http.post<any>(`${environment.apiUrl}/proctoring/sessions`, { testId, consent: true, testType, captureMode }));
     this.sessionId = response.data._id;
+    this.recordingId = response.recordingId || '';
     await this.loadIceConfig();
     const mimeType = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(type => MediaRecorder.isTypeSupported(type));
     this.recorder = new MediaRecorder(this.stream, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: 350000, audioBitsPerSecond: 32000 });
@@ -301,6 +318,8 @@ export class ProctoringService {
 
   private async finishRecording(): Promise<void> {
     if (!this.sessionId) return;
+    const sessionId = this.sessionId;
+    const recordingId = this.recordingId;
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     if (this.snapshotTimer) clearInterval(this.snapshotTimer);
     this.stopLiveSharing();
@@ -323,10 +342,11 @@ export class ProctoringService {
     try {
       const mimeType = (this.recorder?.mimeType || this.recordedMime).startsWith('video/mp4') ? 'video/mp4' : 'video/webm';
       const blob = new Blob(this.chunks, { type: mimeType });
-      try { await recordingDraft(this.draftOwner, { owner: this.draftOwner, sessionId: this.sessionId, blob }); } catch { /* Retain the in-memory recording on quota/storage failure. */ }
-      await firstValueFrom(this.http.post(`${environment.apiUrl}/proctoring/sessions/${this.sessionId}/end`, {}));
+      try { await recordingDraft(this.draftOwner, { owner: this.draftOwner, sessionId, recordingId, blob }); } catch { /* Retain the in-memory recording on quota/storage failure. */ }
+      await firstValueFrom(this.http.post(`${environment.apiUrl}/proctoring/sessions/${sessionId}/end`, { recordingId }));
       const form = new FormData(); form.append('recording', blob, `exam-${Date.now()}.${mimeType === 'video/mp4' ? 'mp4' : 'webm'}`);
-      await firstValueFrom(this.http.post(`${environment.apiUrl}/proctoring/sessions/${this.sessionId}/complete`, form, {
+      if (recordingId) form.append('recordingId', recordingId);
+      await firstValueFrom(this.http.post(`${environment.apiUrl}/proctoring/sessions/${sessionId}/complete`, form, {
         observe: 'events',
         reportProgress: true
       }).pipe(
@@ -420,6 +440,22 @@ export class ProctoringService {
   }
 
   private closeLivePeer(): void { this.livePeer?.close(); this.livePeer = undefined; this.liveRequestId = ''; }
+  private stopCaptureTracks(): void {
+    const streams = [this.stream, ...this.sourceStreams, this.pausedStream, ...this.pausedSourceStreams]
+      .filter((stream): stream is MediaStream => !!stream);
+    const tracks = new Set(streams.flatMap(stream => stream.getTracks()));
+    tracks.forEach(track => track.stop());
+    if (this.compositeFrame !== undefined) cancelAnimationFrame(this.compositeFrame);
+    this.compositeFrame = undefined;
+    this.stream = undefined;
+    this.sourceStreams = [];
+    this.pausedStream = undefined;
+    this.pausedSourceStreams = [];
+    this.preserveCaptureOnFinish = false;
+    this.resumeCaptureMode = undefined;
+    this.resumeTestId = '';
+    this.screenActive.set(false);
+  }
   private stopLiveSharing(): void {
     if (this.livePollTimer) clearInterval(this.livePollTimer);
     this.livePollTimer = undefined;
@@ -444,6 +480,7 @@ export class ProctoringService {
     this.active.set(false);
     this.screenActive.set(false);
     this.sessionId = '';
+    this.recordingId = '';
     this.currentTestId = '';
     this.captureMode = undefined;
     this.chunks = [];
