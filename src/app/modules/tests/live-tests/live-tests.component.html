@@ -3,9 +3,10 @@
   <div class="header" [class.student-header]="!isAdmin">
     <div class="header-copy">
       <span *ngIf="!isAdmin" class="page-eyebrow">{{ testKind === 'mains' ? 'MAINS PREPARATION' : 'PRELIMS PREPARATION' }}</span>
-      <h1>{{ isAdmin ? 'Manage Tests' : (testKind === 'mains' ? 'Mains Tests' : 'Prelims Tests') }}</h1>
-      <p *ngIf="!isAdmin && optionalSubjectFilter">Optional Mentorship Course · {{ optionalSubjectFilter }} Main Test</p>
-      <p *ngIf="!isAdmin && !optionalSubjectFilter">Attempt scheduled tests, track availability and review your progress.</p>
+      <h1>{{ isAdmin ? 'Manage Tests' : (paperFilter ? 'Essay Tests' : (testKind === 'mains' ? 'Mains Tests' : 'Prelims Tests')) }}</h1>
+      <p *ngIf="!isAdmin && paperFilter">Essay tests created from Question Bank Suite → Mains → Essay.</p>
+      <p *ngIf="!isAdmin && optionalSubjectFilter && !paperFilter">Optional Mentorship Course · {{ optionalSubjectFilter }} Main Test</p>
+      <p *ngIf="!isAdmin && !optionalSubjectFilter && !paperFilter">Attempt scheduled tests, track availability and review your progress.</p>
     </div>
     <div *ngIf="!isAdmin" class="header-mark" aria-hidden="true">
       <mat-icon>{{ testKind === 'mains' ? 'edit_note' : 'bolt' }}</mat-icon>
@@ -57,8 +58,9 @@
     <button type="button" class="clear-filters-btn" (click)="clearFilters()">Clear filters</button>
     <strong>{{ filteredTests.length }} {{ filteredTests.length === 1 ? 'test' : 'tests' }}</strong>
   </div>
-  <p *ngIf="!loading() && optionalSubjectFilter && !filteredTests.length">No {{ optionalSubjectFilter }} Main Tests are available yet.</p>
-  <p *ngIf="!loading() && !optionalSubjectFilter && tests().length && !filteredTests.length">No tests match your filters.</p>
+  <p *ngIf="!loading() && paperFilter && !filteredTests.length">No Essay tests are available yet.</p>
+  <p *ngIf="!loading() && optionalSubjectFilter && !paperFilter && !filteredTests.length">No {{ optionalSubjectFilter }} Main Tests are available yet.</p>
+  <p *ngIf="!loading() && !optionalSubjectFilter && !paperFilter && tests().length && !filteredTests.length">No tests match your filters.</p>
   <div *ngIf="loading()" class="loading">
     <mat-spinner></mat-spinner>
     <p>Loading tests...</p>
@@ -92,7 +94,23 @@
         </div>
       </mat-card-content>
       <mat-card-actions align="end">
-        <div *ngIf="!isAdmin" class="student-actions">
+        <div *ngIf="!isAdmin && testKind === 'mains'" class="student-actions essay-actions">
+          <button type="button" class="essay-action-btn" (click)="viewQuestions(test)">
+            <mat-icon>visibility</mat-icon>
+            View Questions
+          </button>
+          <button type="button" class="essay-action-btn" (click)="downloadQuestionPaper(test)">
+            <mat-icon>download</mat-icon>
+            Download Paper
+          </button>
+          <button type="button" class="essay-action-btn essay-submit-btn"
+            (click)="submitEssayAnswer(test)"
+            [disabled]="test.submitted || !canStartTest(test)">
+            <mat-icon>upload</mat-icon>
+            {{ test.submitted ? 'Submitted' : 'Submit Answer' }}
+          </button>
+        </div>
+        <div *ngIf="!isAdmin && testKind !== 'mains'" class="student-actions">
           <button mat-stroked-button color="primary" (click)="viewIntroduction(test)">
             <mat-icon>menu_book</mat-icon>
             Introduction
@@ -145,7 +163,7 @@
     </mat-card>
   </div>
 
-  <div *ngIf="!loading() && tests().length === 0 && !optionalSubjectFilter" class="no-tests">
+  <div *ngIf="!loading() && tests().length === 0 && !optionalSubjectFilter && !paperFilter" class="no-tests">
     <mat-card>
       <mat-card-content>
         <p>No tests available at the moment.</p>
@@ -384,4 +402,58 @@
     </div>
   </div>
 </div>
+</ng-template>
+
+<ng-template #essayQuestionsDialog>
+  <div class="essay-dialog">
+    <header class="essay-dialog-header">
+      <h2>Questions</h2>
+      <button type="button" class="essay-dialog-close" (click)="closeEssayDialogs()">×</button>
+    </header>
+    <div class="essay-dialog-body">
+      <p class="essay-dialog-title">{{ essayDialogTest?.title }}</p>
+      <div *ngIf="essayQuestions.length; else noEssayQuestions" class="essay-question-list">
+        <article *ngFor="let question of essayQuestions; let i = index" class="essay-question-item">
+          <span class="essay-q-num">{{ i + 1 }}.</span>
+          <div class="essay-q-text" [innerHTML]="questionText(question)"></div>
+        </article>
+      </div>
+      <ng-template #noEssayQuestions>
+        <p class="essay-empty">No questions are available for this Essay test yet.</p>
+      </ng-template>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #essaySubmissionDialog>
+  <div class="essay-dialog">
+    <header class="essay-dialog-header">
+      <h2>Submit Answer</h2>
+      <button type="button" class="essay-dialog-close" (click)="closeEssayDialogs()">×</button>
+    </header>
+    <div class="essay-dialog-body">
+      <p class="essay-dialog-title">{{ essayDialogTest?.title }}</p>
+      <div class="essay-instruction">
+        <mat-icon>info</mat-icon>
+        <div>
+          <p>Please upload your answer PDF according to your language</p>
+          <p>कृपया अपनी उत्तर भाषा के अनुसार PDF अपलोड करें</p>
+        </div>
+      </div>
+      <div class="essay-lang-buttons" *ngIf="!essaySelectedFile">
+        <button type="button" class="essay-lang-btn" (click)="selectEssayPdf('en')">English PDF</button>
+        <button type="button" class="essay-lang-btn hindi" (click)="selectEssayPdf('hi')">हिंदी PDF</button>
+      </div>
+      <div class="essay-file-info" *ngIf="essaySelectedFile">
+        <mat-icon>picture_as_pdf</mat-icon>
+        <span>{{ essaySelectedFile.name }}</span>
+        <span class="essay-lang-badge">{{ essaySelectedLanguage === 'hi' ? 'हिंदी' : 'English' }}</span>
+        <button type="button" (click)="clearEssayPdf()">×</button>
+      </div>
+      <div class="essay-dialog-actions">
+        <button type="button" class="essay-action-btn" (click)="closeEssayDialogs()">Cancel</button>
+        <button type="button" class="essay-submit-btn" (click)="confirmEssayPdfSubmit()" [disabled]="!essaySelectedFile">Submit</button>
+      </div>
+    </div>
+  </div>
 </ng-template>
