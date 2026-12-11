@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '../../../shared/services/auth.service';
 import { TestService } from '../../../shared/services/test.service';
 
@@ -11,13 +11,37 @@ import { isTestExpired, LiveTestsComponent } from './live-tests.component';
 describe('LiveTestsComponent', () => {
   let component: LiveTestsComponent;
   let fixture: ComponentFixture<LiveTestsComponent>;
+  let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let mainsSubjectsRequested: string[];
+  let mainsPapersRequested: string[];
 
   beforeEach(async () => {
+    queryParams = new BehaviorSubject(convertToParamMap({}));
+    mainsSubjectsRequested = [];
+    mainsPapersRequested = [];
     await TestBed.configureTestingModule({
       imports: [LiveTestsComponent],
       providers: [
         { provide: AuthService, useValue: { currentUser: () => ({ role: 'student' }) } },
-        { provide: TestService, useValue: { getUpcomingTests: () => of([]) } },
+        {
+          provide: TestService,
+          useValue: {
+            getUpcomingTests: () => of([]),
+            getMainsTests: (subject?: string, _includeOptionalSubjects?: boolean, paper?: string) => {
+              mainsSubjectsRequested.push(subject || '');
+              mainsPapersRequested.push(paper || '');
+              return of([]);
+            },
+            getTestById: () => of({})
+          }
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { data: {}, queryParamMap: convertToParamMap({}) },
+            queryParamMap: queryParams
+          }
+        },
         { provide: MatDialog, useValue: {} },
         { provide: MatSnackBar, useValue: {} },
         { provide: Router, useValue: {} }
@@ -50,6 +74,64 @@ describe('LiveTestsComponent', () => {
 
     expect(component.filteredTests).toEqual([expiredTest]);
     expect(component.isTestExpired(expiredTest)).toBeTrue();
+  });
+
+  it('shows only Mains tests assigned to the selected optional mentorship subject', () => {
+    component.tests.set([
+      { title: 'History Main Test', optionalSubject: 'History' },
+      { title: 'Geography Main Test', optionalSubject: 'Geography' },
+      { title: 'General Mains Test' }
+    ]);
+    queryParams.next(convertToParamMap({ optionalSubject: 'History' }));
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['History Main Test']);
+  });
+
+  it('shows only Essay tests when the Essay paper filter is set', () => {
+    component.tests.set([
+      { title: 'Essay Test', paper: 'Essay' },
+      { title: 'GS-I Test', paper: 'GS-I' },
+      { title: 'General Mains Test' }
+    ]);
+    queryParams.next(convertToParamMap({ paper: 'Essay' }));
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['Essay Test']);
+  });
+
+  it('does not list Daily Answer Writing in the Essay tests list', () => {
+    component.paperFilter = 'Essay';
+    component.tests.set([
+      { title: 'Mains Daily Answer Writing', isAnswerWriting: true, startTime: new Date().toISOString() },
+      { title: 'Essay Test', paper: 'Essay', startTime: new Date().toISOString() }
+    ]);
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['Essay Test']);
+  });
+
+  it('treats Subject Essay tests as Essay section tests', () => {
+    component.paperFilter = 'Essay';
+    component.tests.set([
+      { title: 'Subject Essay Test', subject: 'Essay' },
+      { title: 'GS-I Test', subject: 'Polity', paper: 'GS-I' }
+    ]);
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['Subject Essay Test']);
+  });
+
+  it('reloads Mains tests when the Essay paper filter changes', () => {
+    component.testKind = 'mains';
+    queryParams.next(convertToParamMap({ paper: 'Essay' }));
+    queryParams.next(convertToParamMap({}));
+
+    expect(mainsPapersRequested).toEqual(['Essay', '']);
+  });
+
+  it('reloads Mains tests when the Optional Mentorship subject changes', () => {
+    component.testKind = 'mains';
+    queryParams.next(convertToParamMap({ optionalSubject: 'History' }));
+    queryParams.next(convertToParamMap({}));
+
+    expect(mainsSubjectsRequested).toEqual(['History', '']);
   });
 
   it('does not treat a stale available status as startable after expiry', () => {
