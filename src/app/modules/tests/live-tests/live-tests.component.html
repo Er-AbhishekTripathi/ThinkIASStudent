@@ -95,6 +95,10 @@
       </mat-card-content>
       <mat-card-actions align="end">
         <div *ngIf="!isAdmin && testKind === 'mains'" class="student-actions essay-actions">
+          <button type="button" class="essay-action-btn" (click)="viewIntroduction(test)">
+            <mat-icon>menu_book</mat-icon>
+            Introduction
+          </button>
           <button type="button" class="essay-action-btn" (click)="viewQuestions(test)">
             <mat-icon>visibility</mat-icon>
             View Questions
