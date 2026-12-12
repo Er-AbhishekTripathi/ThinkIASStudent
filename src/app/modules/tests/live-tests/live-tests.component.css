@@ -104,6 +104,9 @@
 .tests-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: clamp(16px, 2vw, 24px); }
 .mains-page .tests-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mains-page .test-card {
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 4px 18px rgba(18, 52, 86, .06);
@@ -119,9 +122,54 @@
 .mains-page .description { min-height: 40px; margin: 4px 0; font-size: 12px; line-height: 1.5; }
 .mains-page .test-meta { grid-template-columns: repeat(3, max-content); justify-content: space-between; gap: 6px; padding-top: 10px; font-size: 12px; }
 .mains-page .test-meta span:last-child { grid-column: auto; }
-.mains-page .test-card mat-card-actions { margin-top: 8px; padding: 0 22px 14px; }
+.mains-page .test-card mat-card-actions {
+  display: block;
+  margin-top: auto;
+  padding: 12px 22px 20px;
+  overflow: visible;
+}
 .mains-page .student-actions button:first-child { border-color: #697979; color: #174c46; }
 .mains-page .student-actions button { min-height: 40px; padding: 0 10px; font-size: 12px; }
+.essay-actions {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.essay-action-btn,
+.essay-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #9bb8b2;
+  border-radius: 10px;
+  background: #fff;
+  color: #174c46;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.essay-action-btn mat-icon,
+.essay-submit-btn mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+.essay-submit-btn {
+  border-color: #198754;
+  background: #198754;
+  color: #fff;
+}
+.essay-submit-btn[disabled] {
+  border-color: #d8e3e0;
+  background: #edf2f1;
+  color: #71817d;
+  cursor: not-allowed;
+}
 .test-card { position: relative; overflow: hidden; border: 1px solid #dce9e4; border-radius: 18px; box-shadow: 0 8px 24px rgba(19, 59, 59, .06); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .test-card:hover { transform: translateY(-5px); border-color: #84c5b7; box-shadow: 0 16px 30px rgba(19, 96, 82, .13); }
 .card-accent { height: 5px; background: linear-gradient(90deg, #176b60, #d49b3c); }
@@ -144,6 +192,7 @@
 .test-card mat-card-actions button[color="primary"] { color: #197c6b; }
 .test-card mat-card-actions button[color="primary"]:hover:not([disabled]) { background: #146c43; color: #fff; }
 .student-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; width: 100%; }
+.mains-page .student-actions:not(.essay-actions) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .student-actions button, .admin-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; }
 .student-actions button { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 0 6px; gap: 4px; font-size: 12px; white-space: nowrap; }
 .student-actions button mat-icon { flex-shrink: 0; width: 16px; height: 16px; font-size: 16px; }
@@ -735,3 +784,72 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.essay-dialog { padding: 0; color: #173b3b; }
+.essay-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e5efeb;
+}
+.essay-dialog-header h2 { margin: 0; font-size: 20px; }
+.essay-dialog-close {
+  border: 0;
+  background: none;
+  color: #526d69;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.essay-dialog-body { padding: 16px 18px 20px; }
+.essay-dialog-title { margin: 0 0 14px; font-weight: 700; }
+.essay-question-list { display: grid; gap: 12px; max-height: 60vh; overflow: auto; }
+.essay-question-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e5efeb;
+  border-radius: 10px;
+  background: #f8fbfa;
+}
+.essay-q-num { font-weight: 800; color: #198754; }
+.essay-q-text, .essay-q-text p { margin: 0; line-height: 1.5; }
+.essay-empty { margin: 0; color: #526d69; }
+.essay-instruction {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #eef8f3;
+  color: #174c46;
+}
+.essay-instruction p { margin: 0 0 4px; }
+.essay-lang-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.essay-lang-btn {
+  min-height: 42px;
+  border: 1px solid #198754;
+  border-radius: 10px;
+  background: #fff;
+  color: #198754;
+  font-weight: 700;
+  cursor: pointer;
+}
+.essay-lang-btn.hindi { border-color: #c2410c; color: #c2410c; }
+.essay-file-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid #d8e3e0;
+  border-radius: 10px;
+}
+.essay-file-info button { margin-left: auto; border: 0; background: none; cursor: pointer; font-size: 20px; }
+.essay-lang-badge { padding: 2px 8px; border-radius: 999px; background: #e8f5ee; font-size: 12px; font-weight: 700; }
+.essay-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.essay-dialog-actions .essay-action-btn,
+.essay-dialog-actions .essay-submit-btn { width: auto; min-width: 110px; }

@@ -13,10 +13,12 @@ describe('LiveTestsComponent', () => {
   let fixture: ComponentFixture<LiveTestsComponent>;
   let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let mainsSubjectsRequested: string[];
+  let mainsPapersRequested: string[];
 
   beforeEach(async () => {
     queryParams = new BehaviorSubject(convertToParamMap({}));
     mainsSubjectsRequested = [];
+    mainsPapersRequested = [];
     await TestBed.configureTestingModule({
       imports: [LiveTestsComponent],
       providers: [
@@ -25,8 +27,9 @@ describe('LiveTestsComponent', () => {
           provide: TestService,
           useValue: {
             getUpcomingTests: () => of([]),
-            getMainsTests: (subject?: string) => {
+            getMainsTests: (subject?: string, _includeOptionalSubjects?: boolean, paper?: string) => {
               mainsSubjectsRequested.push(subject || '');
+              mainsPapersRequested.push(paper || '');
               return of([]);
             },
             getTestById: () => of({})
@@ -82,6 +85,45 @@ describe('LiveTestsComponent', () => {
     queryParams.next(convertToParamMap({ optionalSubject: 'History' }));
 
     expect(component.filteredTests.map(test => test.title)).toEqual(['History Main Test']);
+  });
+
+  it('shows only Essay tests when the Essay paper filter is set', () => {
+    component.tests.set([
+      { title: 'Essay Test', paper: 'Essay' },
+      { title: 'GS-I Test', paper: 'GS-I' },
+      { title: 'General Mains Test' }
+    ]);
+    queryParams.next(convertToParamMap({ paper: 'Essay' }));
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['Essay Test']);
+  });
+
+  it('does not list Daily Answer Writing in the Essay tests list', () => {
+    component.paperFilter = 'Essay';
+    component.tests.set([
+      { title: 'Mains Daily Answer Writing', isAnswerWriting: true, startTime: new Date().toISOString() },
+      { title: 'Essay Test', paper: 'Essay', startTime: new Date().toISOString() }
+    ]);
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['Essay Test']);
+  });
+
+  it('treats Subject Essay tests as Essay section tests', () => {
+    component.paperFilter = 'Essay';
+    component.tests.set([
+      { title: 'Subject Essay Test', subject: 'Essay' },
+      { title: 'GS-I Test', subject: 'Polity', paper: 'GS-I' }
+    ]);
+
+    expect(component.filteredTests.map(test => test.title)).toEqual(['Subject Essay Test']);
+  });
+
+  it('reloads Mains tests when the Essay paper filter changes', () => {
+    component.testKind = 'mains';
+    queryParams.next(convertToParamMap({ paper: 'Essay' }));
+    queryParams.next(convertToParamMap({}));
+
+    expect(mainsPapersRequested).toEqual(['Essay', '']);
   });
 
   it('reloads Mains tests when the Optional Mentorship subject changes', () => {
