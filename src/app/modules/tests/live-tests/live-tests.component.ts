@@ -82,10 +82,16 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
         const text = [test.title, test.description, test.titleHi, test.descriptionHi].join(' ').toLowerCase();
         const matchesOptionalSubject = !this.optionalSubjectFilter ||
           test.optionalSubject?.trim().toLocaleLowerCase() === this.optionalSubjectFilter.toLocaleLowerCase();
-        const matchesPaper = !this.paperFilter ||
-          test.paper?.trim().toLocaleLowerCase() === this.paperFilter.toLocaleLowerCase() ||
-          (this.paperFilter.toLocaleLowerCase() === 'essay' &&
-            test.subject?.trim().toLocaleLowerCase() === 'essay');
+        const isEssayTest = test.paper?.trim().toLocaleLowerCase() === 'essay' ||
+          test.subject?.trim().toLocaleLowerCase() === 'essay';
+        const requestedPaper = this.paperFilter.trim().toLocaleLowerCase();
+        const matchesPaper = this.testKind !== 'mains'
+          ? true
+          : requestedPaper === 'essay'
+            ? isEssayTest
+            : requestedPaper
+              ? test.paper?.trim().toLocaleLowerCase() === requestedPaper
+              : !isEssayTest;
         const matchesSearch = !query || (!isTestExpired(test, this.now) && text.includes(query));
         const matchesStatus = this.matchesStatusFilter(test);
         const matchesFrom = !this.dateFrom || new Date(test.startTime).getTime() >= new Date(`${this.dateFrom}T00:00:00`).getTime();
