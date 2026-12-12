@@ -87,6 +87,16 @@ describe('LiveTestsComponent', () => {
     expect(component.filteredTests.map(test => test.title)).toEqual(['History Main Test']);
   });
 
+  it('keeps Essay tests in Mentorship Mains Test when no paper filter is set', () => {
+    component.paperFilter = '';
+    component.tests.set([
+      { title: 'Essay Test', paper: 'Essay', startTime: new Date().toISOString() },
+      { title: 'GS-I Test', paper: 'GS-I', startTime: new Date().toISOString() }
+    ]);
+
+    expect(component.filteredTests.map(test => test.title).sort()).toEqual(['Essay Test', 'GS-I Test']);
+  });
+
   it('shows only Essay tests when the Essay paper filter is set', () => {
     component.tests.set([
       { title: 'Essay Test', paper: 'Essay' },
