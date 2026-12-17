@@ -16,30 +16,6 @@
     </div>
   </header>
 
-  <div class="series-toolbar">
-    <label>
-      <span>{{ 'Search test series' | t }}</span>
-      <input
-        aria-label="Search test series"
-        [placeholder]="'Search test series' | t"
-        [ngModel]="seriesSearch()"
-        (ngModelChange)="seriesSearch.set($event)">
-    </label>
-    <label>
-      <span>{{ 'Status' | t }}</span>
-      <select
-        aria-label="Filter series by status"
-        [ngModel]="seriesFilter()"
-        (ngModelChange)="seriesFilter.set($event)">
-        <option value="all">{{ 'All series' | t }}</option>
-        <option value="upcoming">{{ 'Upcoming' | t }}</option>
-        <option value="available">{{ 'Available' | t }}</option>
-        <option value="completed">{{ 'Completed' | t }}</option>
-      </select>
-    </label>
-    <strong>{{ filteredSeries().length }} {{ 'series' | t }}</strong>
-  </div>
-
   <div class="loading-state" *ngIf="loading()">
     <span class="spinner"></span>
     {{ 'Loading tests and test series...' | t }}
@@ -50,12 +26,15 @@
   </div>
 
   <section class="listing-section" *ngIf="filteredSeries().length">
-    <header class="section-heading">
-      <div>
-        <span class="section-kicker">{{ 'SCHEDULE' | t }}</span>
-        <h2>{{ 'Test Series' | t }}</h2>
-      </div>
-      <span class="item-count">{{ filteredSeries().length }} {{ 'series' | t }}</span>
+    <header class="series-section-header">
+      <nav class="series-tabs" aria-label="Test series sections">
+        <button type="button" [class.active]="seriesTab() === 'mains'" (click)="seriesTab.set('mains')">Mains</button>
+        <button type="button" [class.active]="seriesTab() === 'history'" (click)="seriesTab.set('history')">History</button>
+        <button type="button" [class.active]="seriesTab() === 'available'" (click)="seriesTab.set('available')">Available</button>
+      </nav>
+      <strong class="series-total" *ngIf="filteredSeries().length">
+        <mat-icon>layers</mat-icon>{{ filteredSeries()[0]?.testDates?.length || 0 }} tests
+      </strong>
     </header>
 
     <div class="series-grid">
@@ -65,6 +44,9 @@
         [class.mains-card]="item.stage === 'mains'">
         <div class="series-card-top">
           <span class="stage-pill">{{ (item.stage === 'pre' ? 'Prelims' : 'Mains') | t }}</span>
+          <span class="subject-pill" *ngIf="seriesSubjectLabel(item)">
+            {{ item.optionalSubject?.trim() ? ('Optional: ' | t) : '' }}{{ seriesSubjectLabel(item) }}
+          </span>
           <span
             class="status-pill"
             [class.upcoming]="seriesStatus(item) === 'upcoming'"
@@ -96,7 +78,22 @@
               <span class="today-tag" *ngIf="isToday(slot.date)">{{ 'Today' | t }}</span>
             </div>
 
-            <div class="slot-controls">
+            <div class="slot-controls" [class.mains-slot-controls]="item.stage === 'mains'">
+              <ng-container *ngIf="item.stage === 'mains'; else standardSlotControls">
+                <div class="mains-slot-details">
+                  <span><mat-icon>schedule</mat-icon><small>{{ 'Exam Start Time' | t }}</small><b>{{ displayStartTime(slot.time) }}</b></span>
+                  <span><mat-icon>hourglass_top</mat-icon><small>{{ 'Exam Duration' | t }}</small><b>{{ slot.duration || 120 }} {{ 'minutes' | t }}</b></span>
+                </div>
+                <small class="mains-slot-countdown" *ngIf="waiting(slot) && !canStartSlot(slot)">{{ slotCountdown(slot) }}</small>
+                <div class="mains-slot-actions" *ngIf="canStartSlot(slot)">
+                  <button type="button" (click)="startSeriesTest(slot, item.stage)"><mat-icon>menu_book</mat-icon>Introduction</button>
+                  <button type="button" (click)="startSeriesTest(slot, item.stage)"><mat-icon>visibility</mat-icon>View Questions</button>
+                  <button type="button" (click)="startSeriesTest(slot, item.stage)"><mat-icon>download</mat-icon>Download Paper</button>
+                  <button type="button" class="submit-action" (click)="startSeriesTest(slot, item.stage)"><mat-icon>upload</mat-icon>Submit Answer</button>
+                </div>
+                <span class="slot-status completed" *ngIf="slot.result">{{ 'Completed' | t }}</span>
+              </ng-container>
+              <ng-template #standardSlotControls>
               <div class="slot-details">
                 <span><mat-icon>schedule</mat-icon><small>{{ 'Exam Start Time' | t }}</small><b>{{ displayStartTime(slot.time) }}</b></span>
                 <span><mat-icon>hourglass_top</mat-icon><small>{{ 'Exam Duration' | t }}</small><b>{{ slot.duration || 120 }} {{ 'minutes' | t }}</b></span>
@@ -104,12 +101,15 @@
 
               <div class="slot-action">
                 <small class="countdown" *ngIf="waiting(slot)">{{ slotCountdown(slot) }}</small>
-                <button type="button" class="start-exam-action" *ngIf="canStartSlot(slot)" (click)="startSeriesTest(slot, item.stage)">{{ 'Start exam' | t }}</button>
+                <button type="button" class="start-exam-action" *ngIf="canStartSlot(slot)" (click)="startSeriesTest(slot, item.stage)">
+                  {{ (item.stage === 'mains' ? 'View Test' : 'Start exam') | t }}
+                </button>
                 <span class="slot-status completed" *ngIf="slot.result">{{ 'Completed' | t }}</span>
                 <span class="slot-status closed" *ngIf="!slot.result && !waiting(slot) && !canStartSlot(slot)">
                   {{ slot.exam && !slot.exam.questionUids?.length ? ('Questions not added' | t) : ('Window closed' | t) }}
                 </span>
               </div>
+              </ng-template>
             </div>
           </li>
         </ul>
@@ -122,7 +122,7 @@
   </section>
 
   <div class="filter-empty" *ngIf="!loading() && series().length && !filteredSeries().length">
-    {{ 'No test series match your search or status.' | t }}
+    {{ 'No Data Found' | t }}
   </div>
 
   <section class="listing-section" *ngIf="availableTests().length">
@@ -143,6 +143,9 @@
         <div class="test-card-content">
           <div class="test-card-top">
             <span class="stage-pill">{{ (test.stage === 'pre' ? 'Prelims' : 'Mains') | t }}</span>
+            <span class="subject-pill" *ngIf="testSubjectLabel(test)">
+              {{ test.optionalSubject?.trim() ? ('Optional: ' | t) : '' }}{{ testSubjectLabel(test) }}
+            </span>
             <span
               class="status-pill"
               [class.upcoming]="testStatus(test) === 'upcoming'"
@@ -171,12 +174,20 @@
             <span><mat-icon>remove_circle_outline</mat-icon>{{ test.negativeMarks || 0 }} {{ 'negative' | t }}</span>
           </div>
           <div class="test-actions">
-            <a class="intro-action" [routerLink]="testRoute(test.stage)">
-              <mat-icon>menu_book</mat-icon>{{ 'Introduction' | t }}
-            </a>
-            <button type="button" class="start-action" [disabled]="!canStartTest(test)" (click)="startTest(test)">
-              <mat-icon>play_arrow</mat-icon>{{ 'Start Test' | t }}
-            </button>
+            <ng-container *ngIf="test.stage === 'mains'; else standardTestActions">
+              <button type="button" (click)="startTest(test)"><mat-icon>menu_book</mat-icon>Introduction</button>
+              <button type="button" (click)="startTest(test)"><mat-icon>visibility</mat-icon>View Questions</button>
+              <button type="button" (click)="startTest(test)"><mat-icon>download</mat-icon>Download Paper</button>
+              <button type="button" class="submit-action" [disabled]="!canStartTest(test)" (click)="startTest(test)"><mat-icon>upload</mat-icon>Submit Answer</button>
+            </ng-container>
+            <ng-template #standardTestActions>
+              <a class="intro-action" [routerLink]="testRoute(test.stage)">
+                <mat-icon>menu_book</mat-icon>{{ 'Introduction' | t }}
+              </a>
+              <button type="button" class="start-action" [disabled]="!canStartTest(test)" (click)="startTest(test)">
+                <mat-icon>play_arrow</mat-icon>{{ 'Start Test' | t }}
+              </button>
+            </ng-template>
           </div>
         </div>
       </article>
@@ -185,7 +196,7 @@
 
   <div class="empty-state" *ngIf="!loading() && !series().length && !availableTests().length && !loadErrors().length">
     <mat-icon>event_busy</mat-icon>
-    <h3>{{ 'No tests or test series available' | t }}</h3>
+    <h3>{{ 'No Data Found' | t }}</h3>
     <p>{{ 'New practice options will appear here when they are available.' | t }}</p>
   </div>
 </main>

@@ -9,13 +9,15 @@ import { TestHubComponent } from './test-hub.component';
 describe('TestHubComponent', () => {
   let fixture: ComponentFixture<TestHubComponent>;
   let component: TestHubComponent;
+  let getMainsTests: jasmine.Spy;
 
   beforeEach(async () => {
+    getMainsTests = jasmine.createSpy('getMainsTests').and.returnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [TestHubComponent],
       providers: [
         { provide: AuthService, useValue: { currentUser: () => ({ type: 'pre' }) } },
-        { provide: TestService, useValue: { getUpcomingTests: () => of([]), getMainsTests: () => of([]) } },
+        { provide: TestService, useValue: { getUpcomingTests: () => of([]), getMainsTests } },
         { provide: HttpClient, useValue: { get: () => of({ data: [] }) } },
         provideRouter([])
       ]
@@ -55,6 +57,38 @@ describe('TestHubComponent', () => {
     expect(cards.length).toBe(1);
     expect(cards[0].textContent).toContain('Available test');
     expect(cards[0].textContent).not.toContain('Submitted test');
+  });
+
+  it('loads optional Mains tests in the Manage Tests hub', () => {
+    (component as any).loadTests('mains');
+    expect(getMainsTests).toHaveBeenCalledWith(undefined, true);
+  });
+
+  it('shows optional subject before other Mains subject metadata', () => {
+    expect(component.testSubjectLabel({
+      _id: 'optional-test',
+      title: 'Optional test',
+      description: '',
+      startTime: new Date().toISOString(),
+      duration: 180,
+      questions: [],
+      stage: 'mains',
+      optionalSubject: 'History',
+      subject: 'General Studies'
+    })).toBe('History');
+  });
+
+  it('shows optional subject on Test Series cards', () => {
+    expect(component.seriesSubjectLabel({
+      _id: 'series-1',
+      name: 'Geography Series',
+      optionalSubject: 'Geography',
+      subject: 'General Studies',
+      startDate: new Date().toISOString(),
+      endDate: new Date().toISOString(),
+      testDates: [],
+      stage: 'mains'
+    })).toBe('Geography');
   });
 
   it('shows scheduled series dates before questions are added', () => {

@@ -42,6 +42,9 @@ interface StudentTestSeries {
   nameHindi?: string;
   intro?: string;
   introHi?: string;
+  subject?: string;
+  optionalSubject?: string;
+  paper?: string;
   startDate: string;
   endDate: string;
   testDates: SeriesTestSlot[];
@@ -85,12 +88,20 @@ export class TestHubComponent implements OnInit, OnDestroy {
   readonly availableTests = computed(() => this.tests().filter(test => !test.submitted));
   readonly seriesSearch = signal('');
   readonly seriesFilter = signal<'all' | ScheduleStatus>('all');
+  readonly seriesTab = signal<'mains' | 'history' | 'available'>('mains');
   readonly filteredSeries = computed(() => {
     const query = this.seriesSearch().trim().toLocaleLowerCase();
     const filter = this.seriesFilter();
+    const tab = this.seriesTab();
     return this.series().filter(item => {
       const text = `${item.name} ${item.nameHi || ''} ${item.nameHindi || ''}`.toLocaleLowerCase();
-      return (!query || text.includes(query)) &&
+      const tabMatches = tab === 'mains'
+        ? item.stage === 'mains'
+        : tab === 'history'
+          ? this.seriesStatus(item) === 'completed'
+          : item.stage === 'mains' && this.seriesStatus(item) !== 'completed';
+      return tabMatches &&
+        (!query || text.includes(query)) &&
         (filter === 'all' || this.seriesStatus(item) === filter);
     });
   });
@@ -153,6 +164,14 @@ export class TestHubComponent implements OnInit, OnDestroy {
     return test.totalMarks || (test.marksPerQuestion || 0) * this.testQuestionCount(test);
   }
 
+  testSubjectLabel(test: TestHubTest): string {
+    return test.optionalSubject?.trim() || test.subject?.trim() || test.paper?.trim() || '';
+  }
+
+  seriesSubjectLabel(series: StudentTestSeries): string {
+    return series.optionalSubject?.trim() || series.subject?.trim() || series.paper?.trim() || '';
+  }
+
   testStatus(test: TestHubTest): ScheduleStatus {
     if (test.submitted) return 'completed';
     if (this.canStartTest(test)) return 'available';
@@ -207,6 +226,14 @@ export class TestHubComponent implements OnInit, OnDestroy {
 
   startTest(test: TestHubTest): void {
     if (this.canStartTest(test)) {
+      if (test.stage === 'mains') {
+        this.router.navigate(['/mains-tests'], {
+          queryParams: test.optionalSubject?.trim()
+            ? { optionalSubject: test.optionalSubject.trim() }
+            : undefined
+        });
+        return;
+      }
       this.router.navigate([this.testRoute(test.stage)], {
         queryParams: { startTestId: test._id }
       });
@@ -214,6 +241,10 @@ export class TestHubComponent implements OnInit, OnDestroy {
   }
 
   startSeriesTest(slot: SeriesTestSlot, stage: ExamStage): void {
+    if (stage === 'mains') {
+      this.router.navigate(['/mains-test-series']);
+      return;
+    }
     if (this.canStartSlot(slot) && slot.exam?._id) {
       this.router.navigate([this.testRoute(stage)], {
         queryParams: { startTestId: slot.exam._id, startFromSeries: 'true' }
@@ -271,7 +302,7 @@ export class TestHubComponent implements OnInit, OnDestroy {
   private loadTests(stage: ExamStage): void {
     const tests$ = stage === 'pre'
       ? this.testService.getUpcomingTests()
-      : this.testService.getMainsTests();
+      : this.testService.getMainsTests(undefined, true);
 
     tests$.subscribe({
       next: tests => {
@@ -291,7 +322,10 @@ export class TestHubComponent implements OnInit, OnDestroy {
 
   private loadTestSeries(stage: ExamStage): void {
     const path = stage === 'pre' ? 'prelims-ts' : 'mains-ts';
-    this.http.get<{ data: Omit<StudentTestSeries, 'stage'>[] }>(`${environment.apiUrl}/${path}/student/all`).subscribe({
+    const url = stage === 'mains'
+      ? `${environment.apiUrl}/${path}/student/all?includeOptionalSubjects=true`
+      : `${environment.apiUrl}/${path}/student/all`;
+    this.http.get<{ data: Omit<StudentTestSeries, 'stage'>[] }>(url).subscribe({
       next: response => {
         this.series.update(current => [
           ...current,

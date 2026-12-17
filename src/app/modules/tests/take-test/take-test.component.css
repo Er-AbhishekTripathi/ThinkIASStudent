@@ -2198,3 +2198,18 @@
 .fullscreen-share-dialog button {
   margin-top: 6px;
 }
+
+.fullscreen-share-dialog .fullscreen-dismiss-btn,
+.custom-dialog-actions .dashboard-red-btn {
+  color: #fff;
+  background: #c9153d;
+  border: 1px solid #c9153d;
+  box-shadow: 0 4px 10px rgba(201, 21, 61, 0.18);
+}
+
+.fullscreen-share-dialog .fullscreen-dismiss-btn:hover,
+.custom-dialog-actions .dashboard-red-btn:hover {
+  color: #fff;
+  background: #a30f31;
+  border-color: #a30f31;
+}

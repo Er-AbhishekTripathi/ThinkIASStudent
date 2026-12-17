@@ -475,6 +475,7 @@ export const HINDI: Record<string, string> = {
   "Mentorship Sessions": "मार्गदर्शन सत्र",
   "Daily Answer Writing": "दैनिक उत्तर लेखन",
   "DAW Evaluation": "उत्तर लेखन मूल्यांकन",
+  "Answer Evaluation": "उत्तर मूल्यांकन",
   "Study Materials": "अध्ययन सामग्री",
   "PRELIMS Mentorship with Test Series (2026)": "प्रारंभिक परीक्षा मार्गदर्शन और टेस्ट सीरीज़ (2026)",
   "MAINS Mentorship": "मुख्य परीक्षा मार्गदर्शन",

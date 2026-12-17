@@ -24,6 +24,7 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   series: any[] = []; error = '';
   optionalSubject = '';
   search='';status='all';loading=true;
+  tab: 'mains'|'history'|'available' = 'mains';
   private timer: ReturnType<typeof setInterval> | null = null;
   private queryParamsSubscription?: Subscription;
   private seriesRequest?: Subscription;
@@ -40,7 +41,18 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
       (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() > now.getDate());
     return isAfter(startDate) ? 'upcoming' : isBefore(endDate) ? 'completed' : 'available';
   }
-  get filtered(){return this.series.filter(item=>this.state(item)!=='completed'&&(this.status==='all'||this.state(item)===this.status)&&[item.name,item.nameHi,item.nameHindi,item.description,item.descriptionHi,item.descriptionHindi].join(' ').toLowerCase().includes(this.search.toLowerCase()));}
+  get filtered(){
+    return this.series.filter(item=>{
+      const itemState = this.state(item);
+      const tabMatches = this.kind !== 'mains' ||
+        this.tab === 'mains' ||
+        (this.tab === 'history' && itemState === 'completed') ||
+        (this.tab === 'available' && itemState !== 'completed');
+      return tabMatches &&
+        (this.status === 'all' || itemState === this.status) &&
+        [item.name,item.nameHi,item.nameHindi,item.description,item.descriptionHi,item.descriptionHindi].join(' ').toLowerCase().includes(this.search.toLowerCase());
+    });
+  }
   seriesText(item:any, field:'name'|'description'|'intro'):string {
     const hindi = item?.[`${field}Hi`] ?? item?.[`${field}Hindi`];
     return this.language.content(item?.[field], hindi);
@@ -70,7 +82,47 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   waiting(test:any){ return !!(test.window?.waiting || (!test.result && +new Date(this.slotStart(test)) > this.now)); }
   isToday(test:any){ const d=new Date(test.date); const n=new Date(this.now); return d.getFullYear()===n.getFullYear() && d.getMonth()===n.getMonth() && d.getDate()===n.getDate(); }
   canStart(test:any){return !!(test.exam && this.hasQuestions(test) && !test.result && test.window?.canTake);}
-  startExam(test:any){ if (!test.exam?._id) return; this.router.navigate(['/take-test', test.exam._id]); }
+  mainsSeriesActionWindow(test: any): boolean {
+    if (this.kind !== 'mains') return false;
+    const start = +new Date(this.slotStart(test));
+    const end = +new Date(test.window?.endTime || test.exam?.endTime || '');
+    const now = this.now;
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return !!test.window?.canTake;
+    return !test.result && now >= start && now <= end;
+  }
+  mainsSeriesSubmitDisabled(test: any): boolean {
+    if (test.result) return true;
+    if (!this.mainsSeriesActionWindow(test)) return true;
+    return false;
+  }
+  startExam(test:any){
+    if (this.kind === 'mains') {
+      if (test.exam?._id) {
+        this.router.navigate(['/mains-tests'], {
+          queryParams: this.optionalSubject ? { optionalSubject: this.optionalSubject } : undefined
+        });
+      }
+      return;
+    }
+    if (!test.exam?._id) return;
+    this.router.navigate(['/take-test', test.exam._id]);
+  }
+  openMainsSeriesTest(test: any, item: any): void {
+    this.router.navigate(['/mains-tests'], {
+      queryParams: item?.optionalSubject
+        ? { optionalSubject: item.optionalSubject }
+        : undefined
+    });
+  }
+  downloadMainsSeriesPaper(test: any, item: any): void {
+    const url = test?.exam?.questionPaperPDFHi || test?.exam?.questionPaperPDF ||
+      test?.exam?.questionPaperPDFEn;
+    if (url) {
+      window.open(url, '_blank');
+      return;
+    }
+    this.openMainsSeriesTest(test, item);
+  }
   viewResult(test:any){ this.router.navigate(['/result-detail', test.result._id], { queryParams: { testId: test.exam._id } }); }
   get pageTitle(): string {
     return this.optionalSubject

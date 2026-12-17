@@ -32,12 +32,21 @@
 <div class="schedule-state" *ngIf="!loading && !error && !filtered.length">
 <i class="fas fa-calendar-xmark">
 </i>
-<h2>{{ optionalSubject ? ('No ' + optionalSubject + ' test series found') : 'No test series found' }}</h2>
+<h2>{{ 'No Data Found' | t }}</h2>
 <p>Try another search or status filter.</p>
 </div>
+<nav class="series-tabs" *ngIf="kind === 'mains'" aria-label="Test series sections">
+  <button type="button" [class.active]="tab === 'mains'" (click)="tab = 'mains'">Mains</button>
+  <button type="button" [class.active]="tab === 'history'" (click)="tab = 'history'">History</button>
+  <button type="button" [class.active]="tab === 'available'" (click)="tab = 'available'">Available</button>
+</nav>
 <div class="series-grid" *ngIf="!loading && !error && filtered.length">
 <article *ngFor="let item of filtered">
 <div class="card-top">
+<span class="stage-badge">{{kind === 'pre' ? 'Prelims' : 'Mains'}}</span>
+<span class="subject-badge" *ngIf="item.optionalSubject || item.subject || item.paper">
+{{item.optionalSubject || item.subject || item.paper}}
+</span>
 <span class="badge" [class]="state(item)">{{state(item)}}</span>
 <span class="test-count">
 <i class="fas fa-layer-group">
@@ -65,18 +74,8 @@
 <strong>{{test.date | date:'dd MMM yyyy'}}</strong>
 </div>
 <span class="today-tag" *ngIf="isToday(test)">Today</span>
-<div class="exam-actions">
-<small class="countdown" *ngIf="!test.result && waiting(test)">{{countdown(slotStart(test))}}</small>
-<button *ngIf="test.result" type="button" class="view-result" (click)="viewResult(test)">
-  <i class="fas fa-chart-simple"></i> View result</button>
-<button *ngIf="!test.result && canStart(test)" type="button" class="start" (click)="startExam(test)">Start exam</button>
-<span *ngIf="!test.result && !waiting(test) && test.exam && !hasQuestions(test)" class="pending-tag">
-  <i class="fas fa-hourglass-half"></i> Questions not added yet</span>
-<span *ngIf="!test.result && !waiting(test) && !canStart(test) && hasQuestions(test)" class="closed-tag">
-  <i class="fas fa-lock"></i> Window closed</span>
 </div>
-</div>
-<div class="exam-info-row">
+<div *ngIf="kind === 'mains' && mainsSeriesActionWindow(test)" class="mains-series-layout">
 <div class="exam-details">
 <span>
 <i class="fas fa-clock"></i>
@@ -88,6 +87,42 @@
 <small>Exam Duration</small>
 <b>{{test.duration || 120}} minutes</b>
 </span>
+</div>
+<div class="mains-series-actions">
+  <button type="button" (click)="openMainsSeriesTest(test, item)"><i class="fas fa-book-open"></i> Introduction</button>
+  <button type="button" (click)="openMainsSeriesTest(test, item)"><i class="fas fa-eye"></i> View Questions</button>
+  <button type="button" (click)="downloadMainsSeriesPaper(test, item)"><i class="fas fa-download"></i> Download Paper</button>
+  <button type="button" class="submit-answer" [disabled]="mainsSeriesSubmitDisabled(test)" (click)="openMainsSeriesTest(test, item)"><i class="fas fa-upload"></i> Submit Answer</button>
+</div>
+</div>
+<div class="exam-info-row" *ngIf="kind !== 'mains' || !mainsSeriesActionWindow(test)">
+<div class="exam-details">
+<span>
+<i class="fas fa-clock"></i>
+<small>Exam Start Time</small>
+<b>{{displayStartTime(test.time)}}</b>
+</span>
+<span>
+<i class="fas fa-hourglass-half"></i>
+<small>Exam Duration</small>
+<b>{{test.duration || 120}} minutes</b>
+</span>
+</div>
+<div class="exam-actions">
+<small class="countdown" *ngIf="!test.result && waiting(test)">{{countdown(slotStart(test))}}</small>
+<button *ngIf="test.result" type="button" class="view-result" (click)="viewResult(test)">
+  <i class="fas fa-chart-simple"></i> View result</button>
+<button *ngIf="kind !== 'mains' && !test.result && canStart(test)" type="button" class="start" (click)="startExam(test)">Start exam</button>
+<div *ngIf="kind === 'mains' && mainsSeriesActionWindow(test)" class="mains-series-actions">
+  <button type="button" (click)="openMainsSeriesTest(test, item)"><i class="fas fa-book-open"></i> Introduction</button>
+  <button type="button" (click)="openMainsSeriesTest(test, item)"><i class="fas fa-eye"></i> View Questions</button>
+  <button type="button" (click)="downloadMainsSeriesPaper(test, item)"><i class="fas fa-download"></i> Download Paper</button>
+  <button type="button" class="submit-answer" [disabled]="mainsSeriesSubmitDisabled(test)" (click)="openMainsSeriesTest(test, item)"><i class="fas fa-upload"></i> Submit Answer</button>
+</div>
+<span *ngIf="!test.result && !waiting(test) && test.exam && !hasQuestions(test)" class="pending-tag">
+  <i class="fas fa-hourglass-half"></i> Questions not added yet</span>
+<span *ngIf="!test.result && !waiting(test) && !canStart(test) && hasQuestions(test)" class="closed-tag">
+  <i class="fas fa-lock"></i> Window closed</span>
 </div>
 </div>
 <small *ngIf="test.result">Score {{test.result.score}}/{{test.result.totalMarks}} ({{test.result.percentage | number:'1.0-1'}}%)</small>

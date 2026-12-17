@@ -1,5 +1,5 @@
 
-<div class="live-tests-container" [class.mains-page]="testKind === 'mains'" [class.admin-page]="isAdmin">
+<div class="live-tests-container" [class.mains-page]="testKind === 'mains'" [class.essay-page]="isEssayList" [class.admin-page]="isAdmin">
   <div class="header" [class.student-header]="!isAdmin">
     <div class="header-copy">
       <span *ngIf="!isAdmin" class="page-eyebrow">{{ testKind === 'mains' ? 'MAINS PREPARATION' : 'PRELIMS PREPARATION' }}</span>
@@ -84,6 +84,12 @@
             <span *ngIf="!isTestExpired(test) && !canStartTest(test) && !countdown(test)">Not available</span>
           </div>
         </mat-card-subtitle>
+        <div *ngIf="!isAdmin && testKind === 'mains'" class="test-card-subject-row">
+          <span class="stage-subject-pill">Mains</span>
+          <span *ngIf="optionalSubjectFilter || testSubjectLabel(test)" class="subject-pill" [class.optional-subject]="optionalSubjectFilter || test.optionalSubject?.trim()">
+            {{ (optionalSubjectFilter || test.optionalSubject?.trim()) ? 'Optional: ' : '' }}{{ optionalSubjectFilter || testSubjectLabel(test) }}
+          </span>
+        </div>
       </mat-card-header>
       <mat-card-content>
         <div class="description" [innerHTML]="test.description || (testKind === 'mains' ? 'Focused practice set for your mains preparation.' : 'Focused practice set for your prelims preparation.')"></div>

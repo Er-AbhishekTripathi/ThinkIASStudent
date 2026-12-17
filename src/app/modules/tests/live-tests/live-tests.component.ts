@@ -130,12 +130,13 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.optionalSubjectFilter = this.route.snapshot.queryParamMap.get('optionalSubject')?.trim() || '';
-    this.paperFilter = this.route.snapshot.queryParamMap.get('paper')?.trim() || '';
+    this.paperFilter = this.route.snapshot.queryParamMap.get('paper')?.trim() ||
+      this.route.snapshot.data['paper']?.trim() || '';
     this.requestedStartTestId = this.route.snapshot.queryParamMap.get('startTestId') || '';
     this.requestedStartFromSeries = this.route.snapshot.queryParamMap.get('startFromSeries') === 'true';
     this.queryParamsSubscription = this.route.queryParamMap.subscribe((params) => {
       const optionalSubject = params.get('optionalSubject')?.trim() || '';
-      const paper = params.get('paper')?.trim() || '';
+      const paper = params.get('paper')?.trim() || this.route.snapshot.data['paper']?.trim() || '';
       if (optionalSubject === this.optionalSubjectFilter && paper === this.paperFilter) return;
       this.optionalSubjectFilter = optionalSubject;
       this.paperFilter = paper;
@@ -231,6 +232,14 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
 
   get isEssayList(): boolean {
     return this.paperFilter.trim().toLocaleLowerCase() === 'essay';
+  }
+
+  testSubjectLabel(test: any): string {
+    return test?.optionalSubject?.trim()
+      || test?.subject?.trim()
+      || test?.paper?.trim()
+      || this.optionalSubjectFilter
+      || '';
   }
 
   viewQuestions(test: any): void {
@@ -341,6 +350,10 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     if (!this.requestedStartTestId || this.requestedStartHandled) return;
     this.requestedStartHandled = true;
 
+    if (this.testKind === 'mains' && !this.requestedStartFromSeries) {
+      return;
+    }
+
     const test = tests.find(item => item._id === this.requestedStartTestId);
     if (test) {
       this.showTestRules(test, this.requestedStartFromSeries);
@@ -416,6 +429,9 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   }
 
   showTestRules(test: any, availabilityConfirmed = false) {
+    if (this.testKind === 'mains') {
+      return;
+    }
     if (availabilityConfirmed || this.canStartTest(test)) {
       this.selectedTest = test;
       this.selectedTestAvailabilityConfirmed = availabilityConfirmed;
@@ -472,6 +488,9 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   }
 
   startTest(test: any, availabilityConfirmed = false) {
+    if (this.testKind === 'mains') {
+      return;
+    }
     if (availabilityConfirmed || this.canStartTest(test)) {
       this.router.navigate(['/take-test', test._id]);
     }

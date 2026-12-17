@@ -314,7 +314,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     
     this.testService.getUpcomingTests().subscribe({
       next: (tests) => {
-        this.prelimsTestsCount.set(tests.length);
+        this.prelimsTestsCount.set(filterUpcomingTests(tests).length);
         this.addUpcomingTests(tests, 'pre');
       },
       error: (error) => {
@@ -343,7 +343,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.loadSeriesExams('mains');
     this.testService.getMainsTests(undefined, true).subscribe({
       next: tests => {
-        this.mainsTestsCount.set(tests.length);
+        this.mainsTestsCount.set(filterUpcomingTests(tests).length);
         this.addUpcomingTests(tests, 'mains');
       },
       error: error => console.error('Error loading mains test count:', error)

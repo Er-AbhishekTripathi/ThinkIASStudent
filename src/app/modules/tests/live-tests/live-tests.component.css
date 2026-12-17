@@ -130,6 +130,12 @@
 }
 .mains-page .student-actions button:first-child { border-color: #697979; color: #174c46; }
 .mains-page .student-actions button { min-height: 40px; padding: 0 10px; font-size: 12px; }
+.mains-page .essay-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
 .essay-actions {
   display: flex !important;
   flex-direction: column;
@@ -170,10 +176,127 @@
   color: #71817d;
   cursor: not-allowed;
 }
+.live-tests-container.essay-page .tests-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  justify-content: start;
+  max-width: 760px;
+}
+
+.live-tests-container.essay-page .test-card {
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #dce8e4;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(16, 42, 67, .07);
+}
+
+.live-tests-container.essay-page .card-accent {
+  height: 4px;
+  background: linear-gradient(90deg, #198754 0 52%, #f3b63e 52% 100%);
+}
+
+.live-tests-container.essay-page .test-card mat-card-header {
+  padding: 18px 22px 0;
+}
+
+.live-tests-container.essay-page .test-card mat-card-title {
+  margin: 0 0 12px;
+  color: #102a43;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.live-tests-container.essay-page .test-card mat-card-subtitle {
+  color: #526d69;
+}
+
+.live-tests-container.essay-page .schedule-row,
+.live-tests-container.essay-page .duration-row {
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.live-tests-container.essay-page .availability-row {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.live-tests-container.essay-page .test-card mat-card-content {
+  min-height: 0;
+  padding: 8px 22px 0;
+}
+
+.live-tests-container.essay-page .description {
+  min-height: 34px;
+  margin: 4px 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.live-tests-container.essay-page .test-meta {
+  grid-template-columns: repeat(3, max-content);
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 10px 0 0;
+  border-top: 1px solid #edf2ef;
+  font-size: 11px;
+}
+
+.live-tests-container.essay-page .test-meta span:last-child {
+  grid-column: auto;
+  color: #8a6254;
+}
+
+.live-tests-container.essay-page .test-card mat-card-actions {
+  padding: 8px 22px 18px;
+}
+
+.live-tests-container.essay-page .essay-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.live-tests-container.essay-page .essay-action-btn,
+.live-tests-container.essay-page .essay-submit-btn {
+  min-height: 38px;
+  border-radius: 8px;
+  font-size: 12px;
+}
 .test-card { position: relative; overflow: hidden; border: 1px solid #dce9e4; border-radius: 18px; box-shadow: 0 8px 24px rgba(19, 59, 59, .06); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .test-card:hover { transform: translateY(-5px); border-color: #84c5b7; box-shadow: 0 16px 30px rgba(19, 96, 82, .13); }
 .card-accent { height: 5px; background: linear-gradient(90deg, #176b60, #d49b3c); }
 .test-card mat-card-header { display: block; padding: 22px 22px 0; }
+.test-card-subject-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 10px;
+  flex-wrap: wrap;
+}
+.test-card-subject-row .stage-subject-pill,
+.test-card-subject-row .subject-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.test-card-subject-row .stage-subject-pill {
+  color: #4859a9;
+  background: #eef0ff;
+}
+.test-card-subject-row .subject-pill {
+  color: #74520a;
+  background: #fff5d9;
+}
 .test-card mat-card-title { color: #173b3b; font-size: 20px; line-height: 1.25; }
 .test-card-kicker { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 9px; color: #197c6b; font-size: 12px; font-weight: 700; }
 .test-card-kicker mat-icon { font-size: 15px; width: 15px; height: 15px; }
@@ -782,6 +905,10 @@
 @media (max-width: 680px) {
   .mains-page .tests-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mains-page .essay-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

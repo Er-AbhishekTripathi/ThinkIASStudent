@@ -12,11 +12,13 @@ describe('LiveTestsComponent', () => {
   let component: LiveTestsComponent;
   let fixture: ComponentFixture<LiveTestsComponent>;
   let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let routeData: Record<string, unknown>;
   let mainsSubjectsRequested: string[];
   let mainsPapersRequested: string[];
 
   beforeEach(async () => {
     queryParams = new BehaviorSubject(convertToParamMap({}));
+    routeData = {};
     mainsSubjectsRequested = [];
     mainsPapersRequested = [];
     await TestBed.configureTestingModule({
@@ -38,7 +40,7 @@ describe('LiveTestsComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { data: {}, queryParamMap: convertToParamMap({}) },
+            snapshot: { data: routeData, queryParamMap: convertToParamMap({}) },
             queryParamMap: queryParams
           }
         },
@@ -100,17 +102,31 @@ describe('LiveTestsComponent', () => {
   });
 
   it('shows only Essay tests when the Essay paper filter is set', () => {
+    component.testKind = 'mains';
     component.tests.set([
       { title: 'Essay Test', paper: 'Essay' },
       { title: 'GS-I Test', paper: 'GS-I' },
       { title: 'General Mains Test' }
     ]);
-    queryParams.next(convertToParamMap({ paper: 'Essay' }));
+    component.paperFilter = 'Essay';
 
     expect(component.filteredTests.map(test => test.title)).toEqual(['Essay Test']);
   });
 
+  it('uses the Essay route data as a fixed paper filter without a query parameter', () => {
+    component.ngOnDestroy();
+    routeData['testKind'] = 'mains';
+    routeData['paper'] = 'Essay';
+    component.testKind = 'mains';
+    component.ngOnInit();
+
+    expect(component.paperFilter).toBe('Essay');
+    expect(mainsPapersRequested).toContain('Essay');
+    component.ngOnDestroy();
+  });
+
   it('does not list Daily Answer Writing in the Essay tests list', () => {
+    component.testKind = 'mains';
     component.paperFilter = 'Essay';
     component.tests.set([
       { title: 'Mains Daily Answer Writing', isAnswerWriting: true, startTime: new Date().toISOString() },
@@ -121,6 +137,7 @@ describe('LiveTestsComponent', () => {
   });
 
   it('treats Subject Essay tests as Essay section tests', () => {
+    component.testKind = 'mains';
     component.paperFilter = 'Essay';
     component.tests.set([
       { title: 'Subject Essay Test', subject: 'Essay' },
@@ -173,6 +190,18 @@ describe('LiveTestsComponent', () => {
     component['tryAutoStartRequestedTest']([]);
 
     expect(showRules).toHaveBeenCalledWith(exam, true);
+  });
+
+  it('does not auto-open direct Mains tests in the exam room', () => {
+    component.testKind = 'mains';
+    component['requestedStartTestId'] = 'direct-mains-test';
+    component['requestedStartFromSeries'] = false;
+    component['requestedStartHandled'] = false;
+    const showRules = spyOn(component, 'showTestRules');
+
+    component['tryAutoStartRequestedTest']([]);
+
+    expect(showRules).not.toHaveBeenCalled();
   });
 
   it('formats long test countdowns with days and a live time value', () => {

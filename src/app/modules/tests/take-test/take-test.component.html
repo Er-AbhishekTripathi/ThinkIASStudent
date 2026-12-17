@@ -26,6 +26,7 @@
       <p *ngIf="proctoring.pendingRecording() && !proctoring.uploading()">{{ 'Recording upload failed. Retry saving it before continuing.' | t:'रिकॉर्डिंग अपलोड नहीं हुई। आगे बढ़ने से पहले उसे फिर से सेव करें।' }}</p>
       <button *ngIf="proctoring.pendingRecording() && !proctoring.uploading()" mat-raised-button color="primary" type="button" (click)="retryFullscreenRecording()">{{ 'Retry saving recording' | t:'रिकॉर्डिंग फिर से सेव करें' }}</button>
       <button *ngIf="!proctoring.pendingRecording() && (showFullscreenWarning || monitoringResumeFailed)" mat-raised-button color="primary" type="button" [disabled]="recordingFinishing || proctoring.uploading() || proctoring.starting()" (click)="resumeExamMonitoring()">{{ showFullscreenWarning ? ('Return to fullscreen' | t:'फुल स्क्रीन पर वापस जाएँ') : ('Retry screen sharing' | t:'स्क्रीन शेयरिंग फिर से शुरू करें') }}</button>
+      <button mat-raised-button class="fullscreen-dismiss-btn" type="button" (click)="goToDashboard()">{{ 'Dismiss' | t:'बंद करें' }}</button>
     </section>
   </div>
 
@@ -272,7 +273,7 @@
     </div>
     
     <div class="custom-dialog-actions">
-      <button mat-raised-button color="primary" (click)="goToDashboard()">
+      <button mat-raised-button class="dashboard-red-btn" (click)="goToDashboard()">
         <mat-icon>dashboard</mat-icon>
         {{ 'Go to Dashboard' | t:'डैशबोर्ड पर जाएँ' }}
       </button>

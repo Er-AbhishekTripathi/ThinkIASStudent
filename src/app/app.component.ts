@@ -80,7 +80,25 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     return !segment || ['homepage', 'integrated-program', 'landing-page'].includes(segment);
   });
   publicLayout = computed(() => ['careers-page', 'programs', 'program', 'program-faqs', 'terms', 'payment-policies'].includes(this.firstPathSegment(this.currentRoute() || this.router.url)));
-  navMenuItems = computed(() => this.authService.menuItems());
+  navMenuItems = computed(() => this.authService.menuItems().map(item => {
+    if (item.name !== 'Essay' || !item.children) return item;
+
+    return {
+      ...item,
+      children: item.children.map(child => {
+        const isEssayTestLink = child.name === 'Mains Test';
+        return {
+          ...child,
+          ...(isEssayTestLink ? { path: '/mains-test-essay', queryParams: undefined } : {}),
+          name: child.name === 'Daily Answer Writing'
+            ? 'Answer Writing'
+            : child.name === 'Daily Answer Evaluation'
+              ? 'Answer Evaluation'
+              : child.name
+        };
+      })
+    };
+  }));
   isMobile = signal(false);
   sidenavOpen = signal(true);
   showProfileDropdown = signal(false);

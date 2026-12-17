@@ -98,6 +98,32 @@
   font-size: 10px;
 }
 
+.card-top {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.stage-badge,
+.subject-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.stage-badge {
+  color: #4f5aa8;
+  background: #eef0ff;
+}
+
+.subject-badge {
+  color: #74520a;
+  background: #fff5d9;
+}
+
 .series-grid h2 {
   margin: 10px 0 6px;
   font-size: 18px;
@@ -310,6 +336,55 @@
   flex-wrap: wrap;
 }
 
+.exam-list li.today {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 4px -8px 8px;
+  padding: 10px 10px 8px 12px;
+  overflow: hidden;
+}
+
+.exam-list li.today .exam-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 8px;
+}
+
+.exam-list li.today .exam-date-heading {
+  width: 100%;
+  min-height: 38px;
+  flex-wrap: nowrap;
+}
+
+.exam-list li.today .exam-info-row {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 0;
+}
+
+.exam-list li.today .exam-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.exam-list li.today .exam-actions {
+  width: auto;
+  min-width: 106px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.exam-list li.today .exam-actions button.start {
+  min-width: 106px;
+  min-height: 38px;
+  white-space: nowrap;
+}
+
 .exam-date-heading > .exam-actions {
   width: auto;
   max-width: 100%;
@@ -330,6 +405,123 @@
 .exam-date-heading > .exam-actions button,
 .exam-date-heading > .exam-actions span {
   width: auto;
+}
+
+.mains-series-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+}
+
+.mains-series-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 7px 8px;
+  border: 1px solid #9bb8b2;
+  border-radius: 8px;
+  background: #fff;
+  color: #174c46;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mains-series-actions button.submit-answer {
+  border-color: #198754;
+  background: #198754;
+  color: #fff;
+}
+
+.mains-series-actions button.submit-answer:disabled {
+  border-color: #d8e3e0;
+  background: #edf2f1;
+  color: #71817d;
+  cursor: not-allowed;
+}
+
+.mains-series-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.mains-series-layout .exam-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  margin: 0;
+}
+
+.mains-series-layout .exam-details > span {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 9px;
+}
+
+.mains-series-layout .mains-series-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 7px;
+}
+
+.exam-list li.today .mains-series-layout {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.exam-list li.today .mains-series-layout .exam-details,
+.exam-list li.today .mains-series-layout .mains-series-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 7px;
+}
+
+.exam-list li.today .mains-series-layout .mains-series-actions button {
+  min-width: 0;
+  min-height: 38px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.exam-list li.today .mains-series-layout .exam-details > span {
+  grid-template-columns: 14px minmax(0, 1fr);
+  min-height: 42px;
+  align-content: center;
+  column-gap: 5px;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+
+.exam-list li.today .mains-series-layout .exam-details small,
+.exam-list li.today .mains-series-layout .exam-details b {
+  white-space: normal;
+  overflow-wrap: normal;
+  line-height: 1.15;
+}
+
+.exam-date-heading > .exam-actions button.start,
+.exam-actions button.start {
+  border: 1px solid #198754;
+  color: #fff !important;
+  background: #198754 !important;
+  box-shadow: 0 4px 10px rgba(25, 135, 84, 0.18);
+}
+
+.exam-date-heading > .exam-actions button.start:hover,
+.exam-actions button.start:hover {
+  color: #fff !important;
+  background: #146c43 !important;
+  border-color: #146c43;
 }
 
 @container series-card (max-width: 430px) {
@@ -354,3 +546,73 @@
     font-size: 10px;
   }
 }
+
+  .series-tabs {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0 0 14px;
+    border-bottom: 1px solid #edf2f1;
+  }
+
+  .series-tabs button {
+    position: relative;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 8px 8px 0 0;
+    color: #64748b;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .series-tabs button.active {
+    color: #4f5aa8;
+    background: #edf0ff;
+  }
+
+  .series-tabs button.active::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: #6d78c7;
+  }
+
+  .schedule-state {
+    min-height: 108px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0 0;
+    padding: 24px 18px;
+    border: 1px solid #dfe6eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 7px 18px rgba(16, 42, 67, .08);
+    color: #294a47;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .schedule-state i,
+  .schedule-state p,
+  .schedule-state .spinner {
+    display: none;
+  }
+
+  .schedule-state h2 {
+    margin: 0;
+    color: #294a47;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
