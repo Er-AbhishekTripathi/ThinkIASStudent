@@ -199,6 +199,20 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewChecked {
       !!exam.window?.canTake;
   }
 
+  dashboardExamTitle(title?: string): string {
+    let cleanTitle = (title || '').trim();
+    if (!cleanTitle) return '';
+
+    cleanTitle = cleanTitle
+      .replace(/\s*(?:[-–—|,:]\s*)?\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{2,4}\b.*$/i, '')
+      .replace(/\s*(?:[-–—|,:]\s*)?\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b.*$/i, '')
+      .replace(/\s*(?:[-–—|,:]\s*)?test\s+series\s*$/i, '')
+      .replace(/\s*(?:[-–—|,:]\s*)?test\s*$/i, '')
+      .trim();
+
+    return cleanTitle.replace(/\s*[-–—|,:]\s*$/, '').trim();
+  }
+
   startSeriesExam(exam: DashboardSeriesExam): void {
     if (this.canStartSeriesExam(exam) && exam.exam?._id) {
       this.router.navigate(['/take-test', exam.exam._id]);
