@@ -4,7 +4,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TestService, TestResult } from '../../../shared/services/test.service';
 import { AuthService } from '../../../shared/services/auth.service';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -17,6 +17,7 @@ import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { interval, Subscription } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
+import { matchesPaperFilter } from '../../../shared/utils/paper-scope';
 
 interface ChatMessage {
   _id: string;
@@ -70,6 +71,7 @@ export class ResultsComponent implements OnInit, AfterViewChecked {
   private testService = inject(TestService);
   private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private dialog = inject(MatDialog);
 
   results = signal<TestResult[]>([]);
@@ -162,7 +164,18 @@ export class ResultsComponent implements OnInit, AfterViewChecked {
     this.loading.set(true);
     this.testService.getStudentResults().subscribe({
       next: (results) => {
-        this.results.set(results);
+        const paper = this.route.snapshot.queryParamMap.get('paper')?.trim() || '';
+        const optionalSubject = this.route.snapshot.queryParamMap.get('optionalSubject')?.trim() || '';
+        const plan = this.route.snapshot.data['plan'];
+        this.results.set(results.filter(result => {
+          const test = result.test || {} as TestResult['test'];
+          const kind = (test.qbankKind || '').toLowerCase();
+          const matchesKind = plan === 'pre' ? kind !== 'mains' : plan === 'mains' ? kind !== 'pre' : true;
+          const matchesOptional = !optionalSubject
+            || (test.optionalSubject || '').trim().toLocaleLowerCase() === optionalSubject.toLocaleLowerCase();
+          const matchesPaper = plan === 'pre' ? true : matchesPaperFilter(test, paper);
+          return matchesKind && matchesOptional && matchesPaper;
+        }));
         // Calculate unread counts from results data if available
         this.loading.set(false);
       },

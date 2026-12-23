@@ -17,6 +17,7 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../../../shared/services/auth.service';
 import { TestService } from '../../../shared/services/test.service';
 import { CreateTestDialogComponent } from '../create-test-dialog/create-test-dialog.component';
+import { matchesPaperFilter } from '../../../shared/utils/paper-scope';
 
 export function isTestExpired(test: any, now = Date.now()): boolean {
   const expiry = new Date(test?.reopenUntil || test?.endTime || '').getTime();
@@ -82,16 +83,7 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
         const text = [test.title, test.description, test.titleHi, test.descriptionHi].join(' ').toLowerCase();
         const matchesOptionalSubject = !this.optionalSubjectFilter ||
           test.optionalSubject?.trim().toLocaleLowerCase() === this.optionalSubjectFilter.toLocaleLowerCase();
-        const isEssayTest = test.paper?.trim().toLocaleLowerCase() === 'essay' ||
-          test.subject?.trim().toLocaleLowerCase() === 'essay';
-        const requestedPaper = this.paperFilter.trim().toLocaleLowerCase();
-        const matchesPaper = this.testKind !== 'mains'
-          ? true
-          : requestedPaper === 'essay'
-            ? isEssayTest
-            : requestedPaper
-              ? test.paper?.trim().toLocaleLowerCase() === requestedPaper
-              : !isEssayTest;
+        const matchesPaper = this.testKind !== 'mains' ? true : matchesPaperFilter(test, this.paperFilter);
         const matchesSearch = !query || (!isTestExpired(test, this.now) && text.includes(query));
         const matchesStatus = this.matchesStatusFilter(test);
         const matchesFrom = !this.dateFrom || new Date(test.startTime).getTime() >= new Date(`${this.dateFrom}T00:00:00`).getTime();
