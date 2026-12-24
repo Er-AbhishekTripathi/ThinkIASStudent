@@ -188,13 +188,13 @@ export const routes: Routes = [
   path: 'essay-answer-writing',
   loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent),
   canActivate: [authGuard, roleGuard],
-    data: { role: 'student', plan: 'mains' }
+    data: { role: 'student', plan: 'mains', category: 'essay' }
   },
     {
   path: 'mains-essay-answer-writing',
   loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent),
   canActivate: [authGuard, roleGuard],
-    data: { role: 'student', plan: 'mains' }
+    data: { role: 'student', plan: 'mains', category: 'mains' }
   },
   { path: 'student-answer-writing', redirectTo: 'mains-essay-answer-writing', pathMatch: 'full' },
 

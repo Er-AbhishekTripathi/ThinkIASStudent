@@ -61,15 +61,14 @@
 .dashboard-exam-row { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 76px; padding: 12px; border: 1px solid #e5edf1; border-radius: 12px; background: linear-gradient(110deg, #fbfdfc, #f6faf9); transition: border-color .2s ease, box-shadow .2s ease; }
 .dashboard-exam-row.upcoming-exam { border-color: #9dcbb4; background: linear-gradient(110deg, #eef8f1, #f8fcf9); box-shadow: inset 3px 0 0 #198754; }
 .dashboard-exam-row:hover { border-color: #c8ddd3; box-shadow: 0 5px 14px rgba(16, 42, 67, .06); }
-.exam-type-icon { display: grid; flex: 0 0 34px; width: 34px; min-width: 34px; height: 34px; place-items: center; border-radius: 9px; }
+.exam-type-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 9px; }
 .exam-type-icon mat-icon { width: 19px; height: 19px; font-size: 19px; }
 .dashboard-exam-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; }
 .dashboard-exam-copy strong { overflow: hidden; color: #193d4c; font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-exam-copy small,.dashboard-exam-result small { color: #70818a; font-size: 11px; line-height: 1.35; }
 .dashboard-exam-copy .exam-schedule { color: #607786; }
-.series-date-range { display: flex; align-items: flex-start; gap: 5px; min-width: 0; color: #526b73 !important; }
-.series-date-range mat-icon { flex: 0 0 14px; width: 14px; height: 14px; color: #198754; font-size: 14px; line-height: 14px; }
-.series-date-range span { min-width: 0; overflow-wrap: anywhere; }
+.series-date-range { display: inline-flex; align-items: center; gap: 4px; color: #526b73 !important; }
+.series-date-range mat-icon { width: 14px; height: 14px; color: #198754; font-size: 14px; line-height: 14px; }
 .dashboard-exam-result { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 3px; }
 .dashboard-exam-result strong { color: #197454; font-size: 12px; }
 .dashboard-exam-state { flex: 0 0 auto; padding: 5px 9px; border-radius: 999px; color: #8a5a16; background: #fff3d9; font-size: 10px; font-weight: 750; line-height: 1.2; }
@@ -89,9 +88,6 @@
 @media (max-width: 420px) {
   .student-exam-card mat-card-content { padding: 16px; }
   .dashboard-exam-row { align-items: flex-start; gap: 9px; padding: 10px; }
-  .dashboard-exam-row.upcoming-exam { flex-wrap: wrap; }
-  .dashboard-exam-row.upcoming-exam .dashboard-exam-copy { flex-basis: calc(100% - 43px); }
-  .dashboard-exam-row.upcoming-exam .dashboard-exam-state { margin-left: 43px; }
   .dashboard-exam-copy strong { white-space: normal; }
   .dashboard-exam-state { margin-left: auto; padding: 4px 7px; }
   .exam-countdown { padding: 5px 8px; font-size: 14px; }

@@ -28,7 +28,7 @@
             <article class="dashboard-exam-row upcoming-exam" *ngFor="let exam of prelimsUpcomingExams()">
               <span class="exam-type-icon prelims-icon"><mat-icon>event</mat-icon></span>
               <span class="dashboard-exam-copy">
-                <strong>{{ dashboardExamTitle(exam.examTitle) }}</strong>
+                <strong>{{ exam.examTitle }}</strong>
                 <small class="exam-schedule">{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} <span aria-hidden="true">·</span> {{ exam.duration }} min</small>
                 <small class="series-date-range"><mat-icon aria-hidden="true">date_range</mat-icon><span>{{ 'Series' | t }}: {{ exam.seriesName }}<ng-container *ngIf="exam.optionalSubject"> · {{ exam.optionalSubject }}</ng-container> · {{ exam.seriesStartDate | date:'dd MMM yyyy' }} – {{ exam.seriesEndDate | date:'dd MMM yyyy' }}</span></small>
               </span>
@@ -59,7 +59,7 @@
             <article class="dashboard-exam-row upcoming-exam" *ngFor="let exam of mainsUpcomingExams()">
               <span class="exam-type-icon mains-icon"><mat-icon>event</mat-icon></span>
               <span class="dashboard-exam-copy">
-                <strong>{{ dashboardExamTitle(exam.examTitle) }}</strong>
+                <strong>{{ exam.examTitle }}</strong>
                 <small class="exam-schedule">{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} <span aria-hidden="true">·</span> {{ exam.duration }} min</small>
                 <small class="series-date-range"><mat-icon aria-hidden="true">date_range</mat-icon><span>{{ 'Series' | t }}: {{ exam.seriesName }}<ng-container *ngIf="exam.optionalSubject"> · {{ exam.optionalSubject }}</ng-container> · {{ exam.seriesStartDate | date:'dd MMM yyyy' }} – {{ exam.seriesEndDate | date:'dd MMM yyyy' }}</span></small>
               </span>

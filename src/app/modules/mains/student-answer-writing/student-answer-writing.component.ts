@@ -13,6 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 
 import { AnswerWritingService, AnswerWriting, AnswerSubmission } from '../../../shared/services/answer-writing.service';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-student-answer-writing',
@@ -343,8 +344,10 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
   
   private answerWritingService = inject(AnswerWritingService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
+  category: 'mains' | 'essay' = 'mains';
 
   availableExercises = signal<AnswerWriting[]>([]);
   mySubmissions = signal<any[]>([]);
@@ -363,6 +366,9 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
   private questionsDialogRef: any;
 
   ngOnInit() {
+    this.route.data.subscribe(data => {
+      this.category = data['category'] === 'essay' ? 'essay' : 'mains';
+    });
     this.isHindiMode = localStorage.getItem('preferredLanguage') === 'hi';
     this.loadAvailableExercises();
     this.loadMySubmissions();
@@ -407,7 +413,7 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
 
   loadAvailableExercises() {
     this.isLoading = true;
-    this.answerWritingService.getAvailableExercises(this.isHindiMode ? 'hi' : 'en').subscribe({
+    this.answerWritingService.getAvailableExercises(this.isHindiMode ? 'hi' : 'en', this.category).subscribe({
       next: (res) => {
         if (res.success) {
           this.availableExercises.set(res.data);

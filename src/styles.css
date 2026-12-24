@@ -193,6 +193,73 @@ ol {
 	padding: 0;
 }
 
+/* Shared action-button semantics across the Student portal */
+button.edit-button,
+button.edit-btn,
+button.edit-profile-button,
+button.btn-edit,
+button[class*="tag-edit"] {
+	border-color: #166534 !important;
+	background: #166534 !important;
+	color: #fff !important;
+}
+
+button.edit-button:hover,
+button.edit-btn:hover,
+button.edit-profile-button:hover,
+button.btn-edit:hover,
+button[class*="tag-edit"]:hover {
+	border-color: #14532d !important;
+	background: #14532d !important;
+	color: #fff !important;
+}
+
+button.danger,
+button.delete-button,
+button.delete-btn,
+button.btn-delete,
+button.btn-danger,
+button.btn-outline-danger,
+button[class*="tag-delete"],
+button[color="warn"],
+.mat-mdc-button-base[color="warn"],
+.mat-mdc-raised-button[color="warn"],
+.mat-mdc-flat-button[color="warn"],
+.mat-mdc-outlined-button[color="warn"] {
+	border-color: #dc2626 !important;
+	background: #dc2626 !important;
+	color: #fff !important;
+}
+
+button.danger:hover,
+button.delete-button:hover,
+button.delete-btn:hover,
+button.btn-delete:hover,
+button.btn-danger:hover,
+button.btn-outline-danger:hover,
+button[class*="tag-delete"]:hover,
+button[color="warn"]:hover,
+.mat-mdc-button-base[color="warn"]:hover,
+.mat-mdc-raised-button[color="warn"]:hover,
+.mat-mdc-flat-button[color="warn"]:hover,
+.mat-mdc-outlined-button[color="warn"]:hover {
+	border-color: #b91c1c !important;
+	background: #b91c1c !important;
+	color: #fff !important;
+}
+
+button.reopen-button {
+	border-color: #ea580c !important;
+	background: #ea580c !important;
+	color: #fff !important;
+}
+
+button.reopen-button:hover {
+	border-color: #c2410c !important;
+	background: #c2410c !important;
+	color: #fff !important;
+}
+
 /* .main_color {
 	color: var(--main-color);
 } */
