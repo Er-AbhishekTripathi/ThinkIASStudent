@@ -73,6 +73,10 @@ export interface TestResult {
     startTime: string;
     duration: number;
     totalMarks?: number;
+    paper?: string;
+    subject?: string;
+    optionalSubject?: string;
+    qbankKind?: string;
   };
   score: number;
   totalMarks: number;
