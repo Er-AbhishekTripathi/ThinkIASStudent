@@ -87,9 +87,11 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       ...item,
       children: item.children.map(child => {
         const isEssayTestLink = child.name === 'Mains Test';
+        const isEssayMentorshipLink = child.name === 'Mentorship Sessions';
         return {
           ...child,
           ...(isEssayTestLink ? { path: '/mains-test-essay', queryParams: undefined } : {}),
+          ...(isEssayMentorshipLink ? { path: '/essay-sessions', queryParams: undefined } : {}),
           name: child.name === 'Daily Answer Writing'
             ? 'Answer Writing'
             : child.name === 'Daily Answer Evaluation'

@@ -224,7 +224,7 @@ export const routes: Routes = [
   // Essay menu
   { path: 'essay-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
   { path: 'essay-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'mains' } },
-  { path: 'essay-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' } },
+  { path: 'essay-sessions', loadComponent: () => import('./modules/meeting/essay-mentorship-sessions.component').then(m => m.EssayMentorshipSessionsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'essay' } },
   { path: 'essay-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
 
   // Qualifying Papers menu

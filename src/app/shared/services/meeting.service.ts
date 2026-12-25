@@ -64,7 +64,7 @@ export class MeetingService {
   // Add these methods to your existing meeting.service.ts
 
 // Get meetings for students (view only)
-getStudentMeetings(audience?: 'pre' | 'mains'): Observable<MeetingsResponse> {
+getStudentMeetings(audience?: 'pre' | 'mains' | 'essay'): Observable<MeetingsResponse> {
   const params = audience ? { audience } : undefined;
   return this.http.get<MeetingsResponse>(`${this.apiUrl}/student`, {
     headers: this.getHeaders(),
