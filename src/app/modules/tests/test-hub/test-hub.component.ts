@@ -149,7 +149,7 @@ export class TestHubComponent implements OnInit, OnDestroy {
   }
 
   testRoute(stage: ExamStage): string {
-    return stage === 'pre' ? '/prelims-tests' : '/mains-tests';
+    return stage === 'pre' ? '/prelims-tests' : '/mains-mentorship';
   }
 
   seriesRoute(stage: ExamStage): string {
@@ -227,7 +227,7 @@ export class TestHubComponent implements OnInit, OnDestroy {
   startTest(test: TestHubTest): void {
     if (this.canStartTest(test)) {
       if (test.stage === 'mains') {
-        this.router.navigate(['/mains-tests'], {
+        this.router.navigate(['/mains-mentorship'], {
           queryParams: test.optionalSubject?.trim()
             ? { optionalSubject: test.optionalSubject.trim() }
             : undefined

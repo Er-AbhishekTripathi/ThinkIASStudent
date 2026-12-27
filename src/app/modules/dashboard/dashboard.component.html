@@ -78,7 +78,7 @@
           </div>
           <div class="student-exam-actions">
             <a mat-stroked-button color="primary" routerLink="/mains-test-series">{{ 'View All Tests' | t }}<mat-icon>arrow_forward</mat-icon></a>
-            <a mat-button routerLink="/mains-results">{{ 'View Results' | t }}<mat-icon>arrow_forward</mat-icon></a>
+            <a mat-button routerLink="/mains-mentorship-results">{{ 'View Results' | t }}<mat-icon>arrow_forward</mat-icon></a>
           </div>
         </mat-card-content>
       </mat-card>
@@ -123,12 +123,12 @@
           <span><strong>{{ 'Prelims Resources' | t }}</strong><small>{{ 'Open notes and learning material' | t }}</small></span>
           <mat-icon class="shortcut-arrow">arrow_forward</mat-icon>
         </a>
-        <a class="shortcut-card" *ngIf="currentUser()?.type === 'mains' || currentUser()?.type === 'combo'" routerLink="/mains-materials">
+        <a class="shortcut-card" *ngIf="currentUser()?.type === 'mains' || currentUser()?.type === 'combo'" routerLink="/mains-mentorship-study-materials">
           <span class="shortcut-icon resources-icon"><mat-icon>menu_book</mat-icon></span>
           <span><strong>{{ 'Mains Study Materials' | t }}</strong><small>{{ 'Open mains notes and learning material' | t }}</small></span>
           <mat-icon class="shortcut-arrow">arrow_forward</mat-icon>
         </a>
-        <a class="shortcut-card" [routerLink]="currentUser()?.type === 'mains' ? '/mains-session' : '/pre-session'">
+        <a class="shortcut-card" [routerLink]="currentUser()?.type === 'mains' ? '/mains-mentorship-sessions' : '/pre-session'">
           <span class="shortcut-icon session-icon"><mat-icon>video_camera_front</mat-icon></span>
           <span><strong>{{ 'Live Sessions' | t }}</strong><small>{{ 'Join classes and scheduled sessions' | t }}</small></span>
           <mat-icon class="shortcut-arrow">arrow_forward</mat-icon>
@@ -136,7 +136,7 @@
       </div>
     </section>
     <section class="upcoming-tests-panel" *ngIf="liveTests().length">
-      <div class="section-heading"><div><span class="section-kicker">{{ 'LIVE' | t }}</span><h2>{{ 'Live Tests' | t }}</h2></div><a routerLink="/live-test">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
+      <div class="section-heading"><div><span class="section-kicker">{{ 'LIVE' | t }}</span><h2>{{ 'Live Tests' | t }}</h2></div><a routerLink="/mentorship-live-test">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
       <div class="upcoming-test-list">
         <article *ngFor="let test of liveTests()">
           <div class="upcoming-icon"><mat-icon>videocam</mat-icon></div>
@@ -144,7 +144,7 @@
             <h3>{{ test.title }}</h3>
             <p class="live-test-countdown"><span *ngIf="isLiveTestActive(test)">{{ 'Time remaining' | t }}: </span>{{ liveTestCountdown(test) }}</p>
           </div>
-          <a *ngIf="isLiveTestActive(test)" mat-raised-button color="primary" routerLink="/live-test">{{ 'Start' | t }}</a>
+          <a *ngIf="isLiveTestActive(test)" mat-raised-button color="primary" routerLink="/mentorship-live-test">{{ 'Start' | t }}</a>
         </article>
       </div>
     </section>

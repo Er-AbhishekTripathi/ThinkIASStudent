@@ -14,6 +14,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 
 import { AnswerWritingService, AnswerWriting, AnswerSubmission } from '../../../shared/services/answer-writing.service';
 import { ActivatedRoute } from '@angular/router';
+import { combineLatest, Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-student-answer-writing',
@@ -41,9 +42,9 @@ import { ActivatedRoute } from '@angular/router';
       <span class="answer-writing-eyebrow">ANSWER WRITING PROGRESS</span>
       <h1>
         <i class="fas fa-pen-fancy"></i> 
-        {{ isHindiMode ? 'मेन्स दैनिक उत्तर लेखन' : 'Mains Daily Answer Writing' }}
+        {{ isHindiMode ? (category === 'essay' ? 'निबंध उत्तर लेखन' : 'मेन्स दैनिक उत्तर लेखन') : (category === 'essay' ? 'Essay Answer Writing' : 'Mains Daily Answer Writing') }}
       </h1>
-      <p>{{ isHindiMode ? 'UPSC मेन्स के लिए उत्तर लेखन का अभ्यास करें' : 'Practice answer writing for UPSC Mains' }}</p>
+      <p>{{ isHindiMode ? (category === 'essay' ? 'UPSC निबंध के लिए उत्तर लेखन का अभ्यास करें' : 'UPSC मेन्स के लिए उत्तर लेखन का अभ्यास करें') : (category === 'essay' ? 'Practice answer writing for UPSC Essay' : 'Practice answer writing for UPSC Mains') }}</p>
     </div>
     <div class="lang-toggle">
       <button class="lang-btn" [class.active]="!isHindiMode" (click)="toggleLanguage(false)">English</button>
@@ -364,19 +365,26 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
   currentQuestions: any[] = [];
     private submissionDetailsDialogRef: any;
   private questionsDialogRef: any;
+    private destroy$ = new Subject<void>();
 
   ngOnInit() {
-    this.route.data.subscribe(data => {
-      this.category = data['category'] === 'essay' ? 'essay' : 'mains';
+      this.isHindiMode = localStorage.getItem('preferredLanguage') === 'hi';
+      combineLatest([this.route.data, this.route.queryParamMap])
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(([data, queryParams]) => {
+          this.category = queryParams.get('paper')?.trim().toLowerCase() === 'essay' || data['category'] === 'essay'
+            ? 'essay'
+            : 'mains';
+          this.loadAvailableExercises();
     });
-    this.isHindiMode = localStorage.getItem('preferredLanguage') === 'hi';
-    this.loadAvailableExercises();
     this.loadMySubmissions();
     window.addEventListener('preferredLanguageChanged', this.handleLanguageChange);
   }
 
   ngOnDestroy() {
     window.removeEventListener('preferredLanguageChanged', this.handleLanguageChange);
+      this.destroy$.next();
+      this.destroy$.complete();
   }
 
   toggleLanguage(isHindi: boolean) {

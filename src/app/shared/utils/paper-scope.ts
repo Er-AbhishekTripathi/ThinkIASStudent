@@ -29,6 +29,7 @@ export function matchesLiveTestScope(subject: string, paper: string, optionalSub
   const requested = paper.trim().toLocaleLowerCase();
   if (optionalSubject.trim()) return value.includes('optional');
   if (requested === 'essay') return value.includes('essay');
+  if (requested === 'mains') return !value.includes('essay');
   if (/paper\s*a|paper\s*b|qualifying/.test(requested)) return value.includes('compulsory');
   return value.startsWith('gs paper');
 }
