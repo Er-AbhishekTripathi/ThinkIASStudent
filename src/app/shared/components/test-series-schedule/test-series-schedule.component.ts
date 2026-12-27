@@ -24,7 +24,6 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   series: any[] = []; error = '';
   optionalSubject = '';
   search='';status='all';loading=true;
-  tab: 'mains'|'history'|'available' = 'mains';
   private timer: ReturnType<typeof setInterval> | null = null;
   private queryParamsSubscription?: Subscription;
   private seriesRequest?: Subscription;
@@ -44,12 +43,7 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   get filtered(){
     return this.series.filter(item=>{
       const itemState = this.state(item);
-      const tabMatches = this.kind !== 'mains' ||
-        this.tab === 'mains' ||
-        (this.tab === 'history' && itemState === 'completed') ||
-        (this.tab === 'available' && itemState !== 'completed');
-      return tabMatches &&
-        (this.status === 'all' || itemState === this.status) &&
+      return (this.status === 'all' || itemState === this.status) &&
         [item.name,item.nameHi,item.nameHindi,item.description,item.descriptionHi,item.descriptionHindi].join(' ').toLowerCase().includes(this.search.toLowerCase());
     });
   }
@@ -98,7 +92,7 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   startExam(test:any){
     if (this.kind === 'mains') {
       if (test.exam?._id) {
-        this.router.navigate(['/mains-tests'], {
+        this.router.navigate(['/mains-mentorship'], {
           queryParams: this.optionalSubject ? { optionalSubject: this.optionalSubject } : undefined
         });
       }
@@ -108,7 +102,7 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
     this.router.navigate(['/take-test', test.exam._id]);
   }
   openMainsSeriesTest(test: any, item: any): void {
-    this.router.navigate(['/mains-tests'], {
+    this.router.navigate(['/mains-mentorship'], {
       queryParams: item?.optionalSubject
         ? { optionalSubject: item.optionalSubject }
         : undefined

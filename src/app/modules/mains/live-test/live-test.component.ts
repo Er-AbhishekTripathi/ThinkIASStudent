@@ -104,9 +104,9 @@ export interface TestParticipation {
           <div class="header-title">
             <h1>
               <i class="fas fa-video"></i> 
-              {{ isHindiMode ? 'लाइव टेस्ट' : 'Live Tests' }}
+              {{ isHindiMode ? 'लाइव टेस्ट' : (paperFilter === 'Essay' ? 'Essay Live Tests' : 'Live Tests') }}
             </h1>
-            <p>{{ isHindiMode ? 'UPSC मेन्स लाइव टेस्ट में शामिल हों' : 'Join UPSC Mains Live Test Sessions' }}</p>
+            <p>{{ isHindiMode ? (paperFilter === 'Essay' ? 'UPSC निबंध लाइव टेस्ट में शामिल हों' : 'UPSC मेन्स लाइव टेस्ट में शामिल हों') : (paperFilter === 'Essay' ? 'Join UPSC Essay Live Test Sessions' : 'Join UPSC Mains Live Test Sessions') }}</p>
           </div>
           <div class="lang-toggle">
             <button class="lang-btn" [class.active]="!isHindiMode" (click)="toggleLanguage(false)">English</button>
@@ -745,11 +745,11 @@ export class LiveTestComponent implements OnInit, OnDestroy {
       this.planFilter = data['plan'] === 'pre' ? 'pre' : 'mains';
     });
     this.route.queryParamMap.subscribe(params => {
-      this.paperFilter = params.get('paper')?.trim() || '';
+      this.paperFilter = params.get('paper')?.trim() || this.route.snapshot.data['paper'] || 'Mains';
       this.optionalSubjectFilter = params.get('optionalSubject')?.trim() || '';
+      this.loadAvailableTests();
+      this.loadMyParticipations();
     });
-    this.loadAvailableTests();
-    this.loadMyParticipations();
     this.clockInterval = setInterval(() => {
       this.clock.update((value) => value + 1);
       const tests = this.availableTests();
@@ -763,9 +763,15 @@ export class LiveTestComponent implements OnInit, OnDestroy {
 
   loadMyParticipations() {
     this.isLoadingParticipation = true;
-    this.liveTestService.getMyParticipations().subscribe({
+    this.liveTestService.getMyParticipations(this.paperFilter).subscribe({
       next: response => {
-        this.myParticipations.set(response.data || []);
+        this.myParticipations.set((response.data || []).filter(participation =>
+          !!participation.testId && matchesLiveTestScope(
+            participation.testId.subject,
+            this.paperFilter,
+            this.optionalSubjectFilter
+          )
+        ));
         this.currentParticipationPage = 1;
         this.isLoadingParticipation = false;
       },
@@ -796,7 +802,7 @@ export class LiveTestComponent implements OnInit, OnDestroy {
   loadAvailableTests() {
     this.isLoading = true;
     
-    this.liveTestService.getAllStudentTests().subscribe({
+    this.liveTestService.getAllStudentTests(this.paperFilter).subscribe({
       next: (response) => {
         if (response.success) {
           this.availableTests.set(response.data);

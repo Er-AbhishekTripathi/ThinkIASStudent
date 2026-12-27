@@ -71,11 +71,12 @@ export const routes: Routes = [
     data: { role: 'student', plan: 'mains', testKind: 'mains', paper: 'Essay' }
   },
   {
-    path: 'mains-tests',
+    path: 'mains-mentorship',
     loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent),
     canActivate: [authGuard, roleGuard],
     data: { role: 'student', plan: 'mains', testKind: 'mains' }
   },
+  { path: 'mains-tests', redirectTo: 'mains-mentorship', pathMatch: 'full' },
   { 
     path: 'manage-tests', 
     loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent),
@@ -143,14 +144,16 @@ export const routes: Routes = [
   data: { role: 'student', section: 'pre' }
   },
   {
-  path: 'mains-materials',
+  path: 'mains-mentorship-study-materials',
   loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent),
   canActivate: [authGuard, roleGuard],
   data: { role: 'student', section: 'mains' }
   },
   {path: 'pre-session', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'pre' }},
   {path: 'prelims-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'pre' }},
-  {path: 'mains-session', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' }},
+  {path: 'mains-mentorship-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' }},
+  { path: 'mains-materials', redirectTo: 'mains-mentorship-study-materials', pathMatch: 'full' },
+  { path: 'mains-session', redirectTo: 'mains-mentorship-sessions', pathMatch: 'full' },
   {path: 'support-tickets', loadComponent: () => import('./modules/support/support-tickets.component').then(m => m.SupportTicketsComponent), canActivate: [authGuard]},
   {
   path: 'my-profile', 
@@ -192,20 +195,21 @@ export const routes: Routes = [
     data: { role: 'student', plan: 'mains', category: 'essay' }
   },
     {
-  path: 'mains-essay-answer-writing',
+  path: 'mains-mentorship-essay-answer-writing',
   loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent),
   canActivate: [authGuard, roleGuard],
     data: { role: 'student', plan: 'mains', category: 'mains' }
   },
-  { path: 'student-answer-writing', redirectTo: 'mains-essay-answer-writing', pathMatch: 'full' },
+  { path: 'mains-essay-answer-writing', redirectTo: 'mains-mentorship-essay-answer-writing', pathMatch: 'full' },
+  { path: 'student-answer-writing', redirectTo: 'mains-mentorship-essay-answer-writing', pathMatch: 'full' },
 
   // Mains Examination menu
-  { path: 'mains-exam-tests', loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', testKind: 'mains' } },
-  { path: 'mains-exam-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', category: 'mains' } },
-  { path: 'mains-exam-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
-  { path: 'mains-exam-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'mains' } },
-  { path: 'mains-exam-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' } },
-  { path: 'mains-exam-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
+  { path: 'mains-exam-tests', redirectTo: 'mains-mentorship', pathMatch: 'full' },
+  { path: 'mains-exam-answer-writing', redirectTo: 'mains-mentorship-essay-answer-writing', pathMatch: 'full' },
+  { path: 'mains-exam-results', redirectTo: 'mains-mentorship-results', pathMatch: 'full' },
+  { path: 'mains-exam-materials', redirectTo: 'mains-mentorship-study-materials', pathMatch: 'full' },
+  { path: 'mains-exam-sessions', redirectTo: 'mains-mentorship-sessions', pathMatch: 'full' },
+  { path: 'mains-exam-live-test', redirectTo: 'mentorship-live-test', pathMatch: 'full' },
 
   // Optional Mentorship menu
   { path: 'optional-mentorship-tests', loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', testKind: 'mains' } },
@@ -218,15 +222,15 @@ export const routes: Routes = [
   // Mains Test Series menu
   { path: 'mains-test-series-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
   { path: 'mains-test-series-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
-  { path: 'mains-test-series-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'mains' } },
-  { path: 'mains-test-series-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' } },
-  { path: 'mains-test-series-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
+  { path: 'mains-test-series-materials', redirectTo: 'mains-mentorship-study-materials', pathMatch: 'full' },
+  { path: 'mains-test-series-sessions', redirectTo: 'mains-mentorship-sessions', pathMatch: 'full' },
+  { path: 'mains-test-series-live-test', redirectTo: 'mentorship-live-test', pathMatch: 'full' },
 
   // Essay menu
   { path: 'essay-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
-  { path: 'essay-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'essay' } },
+  { path: 'essay-materials', loadComponent: () => import('./modules/materials/essay-materials.component').then(m => m.EssayMaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'essay' } },
   { path: 'essay-sessions', loadComponent: () => import('./modules/meeting/essay-mentorship-sessions.component').then(m => m.EssayMentorshipSessionsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'essay' } },
-  { path: 'essay-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
+  { path: 'essay-live-test', loadComponent: () => import('./modules/mains/live-test/essay-live-test.component').then(m => m.EssayLiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', paper: 'Essay' } },
 
   // Qualifying Papers menu
   { path: 'qualifying-tests', loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', testKind: 'mains' } },
@@ -250,18 +254,20 @@ export const routes: Routes = [
 },
 
 {
-  path: 'live-test',
+  path: 'mentorship-live-test',
   loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent),
   canActivate: [authGuard, roleGuard],
-  data: { role: 'student', plan: 'mains' }
+  data: { role: 'student', plan: 'mains', paper: 'Mains' }
   },
+  { path: 'live-test', redirectTo: 'mentorship-live-test', pathMatch: 'full' },
 
   {
-  path: 'mains-results', 
+  path: 'mains-mentorship-results',
   loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent),
   canActivate: [authGuard, roleGuard],
   data: { role: 'student', plan: 'mains' }
   },
+  { path: 'mains-results', redirectTo: 'mains-mentorship-results', pathMatch: 'full' },
 
   { path: '**', component: PageNotFoundComponent }
 ];

@@ -81,17 +81,81 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   });
   publicLayout = computed(() => ['careers-page', 'programs', 'program', 'program-faqs', 'terms', 'payment-policies'].includes(this.firstPathSegment(this.currentRoute() || this.router.url)));
   navMenuItems = computed(() => this.authService.menuItems().map(item => {
-    if (item.name !== 'Essay' || !item.children) return item;
+    if (!item.children) return item;
+    if (item.name === 'Mains Examination') {
+      const pathByName: Record<string, string> = {
+        'mains test': '/mains-mentorship',
+        'daily answer writing': '/mains-mentorship-essay-answer-writing',
+        'answer writing': '/mains-mentorship-essay-answer-writing',
+        'daily answer evaluation': '/mains-mentorship-results',
+        'answer evaluation': '/mains-mentorship-results',
+        'results': '/mains-mentorship-results',
+        'study materials': '/mains-mentorship-study-materials',
+        'resources / study notes': '/mains-mentorship-study-materials',
+        'mentorship sessions': '/mains-mentorship-sessions',
+        'live test': '/mentorship-live-test'
+      };
+      const pathByLegacyPath: Record<string, string> = {
+        'mains-exam-tests': '/mains-mentorship',
+        'mains-tests': '/mains-mentorship',
+        'mains-exam-answer-writing': '/mains-mentorship-essay-answer-writing',
+        'mains-essay-answer-writing': '/mains-mentorship-essay-answer-writing',
+        'student-answer-writing': '/mains-mentorship-essay-answer-writing',
+        'mains-exam-results': '/mains-mentorship-results',
+        'mains-results': '/mains-mentorship-results',
+        'mains-exam-materials': '/mains-mentorship-study-materials',
+        'mains-materials': '/mains-mentorship-study-materials',
+        'mains-exam-sessions': '/mains-mentorship-sessions',
+        'mains-session': '/mains-mentorship-sessions',
+        'mains-exam-live-test': '/mentorship-live-test',
+        'live-test': '/mentorship-live-test'
+      };
+      return {
+        ...item,
+        children: item.children.map(child => {
+          const name = child.name?.trim().toLocaleLowerCase() || '';
+          const path = (child.path || '').replace(/^\/+/, '');
+          const canonicalPath = pathByName[name] || pathByLegacyPath[path];
+          return canonicalPath ? { ...child, path: canonicalPath, queryParams: undefined } : child;
+        })
+      };
+    }
+    if (item.name === 'Test Series') {
+      const pathByLegacyPath: Record<string, string> = {
+        'mains-test-series-materials': '/mains-mentorship-study-materials',
+        'mains-test-series-sessions': '/mains-mentorship-sessions',
+        'mains-test-series-live-test': '/mentorship-live-test'
+      };
+      return {
+        ...item,
+        children: item.children.map(series => {
+          if (series.name !== 'Mains Test Series' || !series.children) return series;
+          return {
+            ...series,
+            children: series.children.map(child => {
+              const path = (child.path || '').replace(/^\/+/, '');
+              const canonicalPath = pathByLegacyPath[path];
+              return canonicalPath ? { ...child, path: canonicalPath, queryParams: undefined } : child;
+            })
+          };
+        })
+      };
+    }
+    if (item.name !== 'Essay') return item;
 
     return {
       ...item,
       children: item.children.map(child => {
         const isEssayTestLink = child.name === 'Mains Test';
         const isEssayMentorshipLink = child.name === 'Mentorship Sessions';
+        const isEssayMaterialsLink = child.name === 'Study Materials';
+        const isEssayLiveTestLink = child.name === 'Live Test';
         return {
           ...child,
           ...(isEssayTestLink ? { path: '/mains-test-essay', queryParams: undefined } : {}),
           ...(isEssayMentorshipLink ? { path: '/essay-sessions', queryParams: undefined } : {}),
+          ...(isEssayMaterialsLink ? { path: '/essay-materials', queryParams: undefined } : {}),
+          ...(isEssayLiveTestLink ? { path: '/essay-live-test', queryParams: { paper: 'Essay' } } : {}),
           name: child.name === 'Daily Answer Writing'
             ? 'Answer Writing'
             : child.name === 'Daily Answer Evaluation'

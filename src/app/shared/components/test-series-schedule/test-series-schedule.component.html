@@ -35,11 +35,6 @@
 <h2>{{ 'No Data Found' | t }}</h2>
 <p>Try another search or status filter.</p>
 </div>
-<nav class="series-tabs" *ngIf="kind === 'mains'" aria-label="Test series sections">
-  <button type="button" [class.active]="tab === 'mains'" (click)="tab = 'mains'">Mains</button>
-  <button type="button" [class.active]="tab === 'history'" (click)="tab = 'history'">History</button>
-  <button type="button" [class.active]="tab === 'available'" (click)="tab = 'available'">Available</button>
-</nav>
 <div class="series-grid" *ngIf="!loading && !error && filtered.length">
 <article *ngFor="let item of filtered">
 <div class="card-top">
