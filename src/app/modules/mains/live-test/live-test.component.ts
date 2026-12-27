@@ -658,7 +658,7 @@ export interface TestParticipation {
 export class LiveTestComponent implements OnInit, OnDestroy {
   openSubmissionFile(submissionId: string) { this.dialog.open(SubmissionPdfComponent, {data:{submissionId},width:'95vw',maxWidth:'1100px'}); }
   testSearch='';testFilter='all';
-  get filteredTests(){return this.availableTests().filter(test=>matchesLiveTestScope(test.subject,this.paperFilter,this.optionalSubjectFilter)&&(this.testFilter==='all'||(this.testFilter==='submitted'?test.status==='submitted':test.status!=='submitted'))&&[test.title,test.titleHi,test.description].join(' ').toLowerCase().includes(this.testSearch.toLowerCase()));}
+  get filteredTests(){return this.availableTests().filter(test=>matchesLiveTestScope(test.subject,this.paperFilter,this.optionalSubjectFilter,this.planFilter)&&(this.testFilter==='all'||(this.testFilter==='submitted'?test.status==='submitted':test.status!=='submitted'))&&[test.title,test.titleHi,test.description].join(' ').toLowerCase().includes(this.testSearch.toLowerCase()));}
 
   // ============================================
   // VIEW CHILDREN
@@ -680,6 +680,7 @@ export class LiveTestComponent implements OnInit, OnDestroy {
   readonly proctoring = inject(ProctoringService);
   paperFilter = '';
   optionalSubjectFilter = '';
+  planFilter = '';
 
   // ============================================
   // SIGNALS
@@ -740,6 +741,9 @@ export class LiveTestComponent implements OnInit, OnDestroy {
   // LIFECYCLE HOOKS
   // ============================================
   ngOnInit() {
+    this.route.data.subscribe(data => {
+      this.planFilter = data['plan'] === 'pre' ? 'pre' : 'mains';
+    });
     this.route.queryParamMap.subscribe(params => {
       this.paperFilter = params.get('paper')?.trim() || '';
       this.optionalSubjectFilter = params.get('optionalSubject')?.trim() || '';

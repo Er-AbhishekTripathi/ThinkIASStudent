@@ -11,7 +11,7 @@ export interface Question {
 
 export interface AnswerWriting {
   _id: string;
-  category?: 'mains' | 'essay';
+  category?: 'mains' | 'essay' | 'qualifying' | 'optional';
   name: string;
   nameHi?: string;
   description: string;
@@ -87,7 +87,7 @@ export class AnswerWritingService {
   }
 
   // Student routes (with language param)
-  getAvailableExercises(lang: string = 'en', category?: 'mains' | 'essay'): Observable<any> {
+  getAvailableExercises(lang: string = 'en', category?: 'mains' | 'essay' | 'qualifying' | 'optional'): Observable<any> {
     const categoryParam = category ? `&category=${category}` : '';
     return this.http.get(`${this.apiUrl}/answer-writing/available?lang=${lang}${categoryParam}`);
   }

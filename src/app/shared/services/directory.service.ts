@@ -33,7 +33,7 @@ export class DirectoryService {
   }
 
   // Get directory tree (accessible to both admin and students)
-  getDirectoryTree(parentId?: string | null, section: 'pre' | 'mains' = 'pre'): Observable<DirectoryTreeResponse> {
+  getDirectoryTree(parentId?: string | null, section: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'pre'): Observable<DirectoryTreeResponse> {
     let params = new HttpParams().set('section', section);
     if (parentId) {
       params = params.set('parentId', parentId);

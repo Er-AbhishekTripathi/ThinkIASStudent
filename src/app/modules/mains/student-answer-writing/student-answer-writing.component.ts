@@ -347,7 +347,7 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
-  category: 'mains' | 'essay' = 'mains';
+  category: 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
 
   availableExercises = signal<AnswerWriting[]>([]);
   mySubmissions = signal<any[]>([]);
@@ -367,7 +367,8 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.route.data.subscribe(data => {
-      this.category = data['category'] === 'essay' ? 'essay' : 'mains';
+      const category = data['category'];
+      this.category = category === 'essay' || category === 'qualifying' || category === 'optional' ? category : 'mains';
     });
     this.isHindiMode = localStorage.getItem('preferredLanguage') === 'hi';
     this.loadAvailableExercises();

@@ -149,6 +149,7 @@ export const routes: Routes = [
   data: { role: 'student', section: 'mains' }
   },
   {path: 'pre-session', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'pre' }},
+  {path: 'prelims-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'pre' }},
   {path: 'mains-session', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' }},
   {path: 'support-tickets', loadComponent: () => import('./modules/support/support-tickets.component').then(m => m.SupportTicketsComponent), canActivate: [authGuard]},
   {
@@ -200,7 +201,7 @@ export const routes: Routes = [
 
   // Mains Examination menu
   { path: 'mains-exam-tests', loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', testKind: 'mains' } },
-  { path: 'mains-exam-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
+  { path: 'mains-exam-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', category: 'mains' } },
   { path: 'mains-exam-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
   { path: 'mains-exam-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'mains' } },
   { path: 'mains-exam-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' } },
@@ -208,10 +209,10 @@ export const routes: Routes = [
 
   // Optional Mentorship menu
   { path: 'optional-mentorship-tests', loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', testKind: 'mains' } },
-  { path: 'optional-mentorship-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
+  { path: 'optional-mentorship-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', category: 'optional' } },
   { path: 'optional-mentorship-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
-  { path: 'optional-mentorship-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'mains' } },
-  { path: 'optional-mentorship-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' } },
+  { path: 'optional-mentorship-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'optional' } },
+  { path: 'optional-mentorship-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'optional' } },
   { path: 'optional-mentorship-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
 
   // Mains Test Series menu
@@ -223,16 +224,16 @@ export const routes: Routes = [
 
   // Essay menu
   { path: 'essay-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
-  { path: 'essay-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'mains' } },
+  { path: 'essay-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'essay' } },
   { path: 'essay-sessions', loadComponent: () => import('./modules/meeting/essay-mentorship-sessions.component').then(m => m.EssayMentorshipSessionsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'essay' } },
   { path: 'essay-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
 
   // Qualifying Papers menu
   { path: 'qualifying-tests', loadComponent: () => import('./modules/tests/live-tests/live-tests.component').then(m => m.LiveTestsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', testKind: 'mains' } },
-  { path: 'qualifying-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
+  { path: 'qualifying-answer-writing', loadComponent: () => import('./modules/mains/student-answer-writing/student-answer-writing.component').then(m => m.StudentAnswerWritingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains', category: 'qualifying' } },
   { path: 'qualifying-results', loadComponent: () => import('./modules/mains/daw-evaluation/daw-evaluation.component').then(m => m.DawEvaluationComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
-  { path: 'qualifying-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'mains' } },
-  { path: 'qualifying-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'mains' } },
+  { path: 'qualifying-materials', loadComponent: () => import('./modules/materials/materials.component').then(m => m.MaterialsComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', section: 'qualifying' } },
+  { path: 'qualifying-sessions', loadComponent: () => import('./modules/meeting/meeting.component').then(m => m.MeetingComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', audience: 'qualifying' } },
   { path: 'qualifying-live-test', loadComponent: () => import('./modules/mains/live-test/live-test.component').then(m => m.LiveTestComponent), canActivate: [authGuard, roleGuard], data: { role: 'student', plan: 'mains' } },
 
   // Live classes menu

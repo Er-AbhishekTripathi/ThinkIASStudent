@@ -24,11 +24,12 @@ export function matchesPaperFilter(test: { paper?: string; subject?: string }, r
   return (test.paper || '').trim().toLocaleLowerCase() === requested;
 }
 
-export function matchesLiveTestScope(subject: string, paper: string, optionalSubject: string): boolean {
+export function matchesLiveTestScope(subject: string, paper: string, optionalSubject: string, plan = ''): boolean {
   const value = (subject || '').trim().toLocaleLowerCase();
   const requested = paper.trim().toLocaleLowerCase();
   if (optionalSubject.trim()) return value.includes('optional');
   if (requested === 'essay') return value.includes('essay');
   if (/paper\s*a|paper\s*b|qualifying/.test(requested)) return value.includes('compulsory');
+  if (plan === 'pre') return value.includes('prelims');
   return value.startsWith('gs paper');
 }
