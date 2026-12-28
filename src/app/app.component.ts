@@ -31,6 +31,8 @@ interface User {
   createdAt: string;
   updatedAt: string;
   __v: number;
+  image?: string | null;
+  profileImage?: string | null;
 }
 
 @Component({
@@ -78,12 +80,98 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     return !segment || ['homepage', 'integrated-program', 'landing-page'].includes(segment);
   });
   publicLayout = computed(() => ['careers-page', 'programs', 'program', 'program-faqs', 'terms', 'payment-policies'].includes(this.firstPathSegment(this.currentRoute() || this.router.url)));
-  navMenuItems = computed(() => this.withSeriesMenus(this.authService.menuItems(), this.authService.currentUser()));
+  navMenuItems = computed(() => this.authService.menuItems().map(item => {
+    if (!item.children) return item;
+    if (item.name === 'Mains Examination') {
+      const pathByName: Record<string, string> = {
+        'mains test': '/mains-mentorship',
+        'daily answer writing': '/mains-mentorship-essay-answer-writing',
+        'answer writing': '/mains-mentorship-essay-answer-writing',
+        'daily answer evaluation': '/mains-mentorship-results',
+        'answer evaluation': '/mains-mentorship-results',
+        'results': '/mains-mentorship-results',
+        'study materials': '/mains-mentorship-study-materials',
+        'resources / study notes': '/mains-mentorship-study-materials',
+        'mentorship sessions': '/mains-mentorship-sessions',
+        'live test': '/mentorship-live-test'
+      };
+      const pathByLegacyPath: Record<string, string> = {
+        'mains-exam-tests': '/mains-mentorship',
+        'mains-tests': '/mains-mentorship',
+        'mains-exam-answer-writing': '/mains-mentorship-essay-answer-writing',
+        'mains-essay-answer-writing': '/mains-mentorship-essay-answer-writing',
+        'student-answer-writing': '/mains-mentorship-essay-answer-writing',
+        'mains-exam-results': '/mains-mentorship-results',
+        'mains-results': '/mains-mentorship-results',
+        'mains-exam-materials': '/mains-mentorship-study-materials',
+        'mains-materials': '/mains-mentorship-study-materials',
+        'mains-exam-sessions': '/mains-mentorship-sessions',
+        'mains-session': '/mains-mentorship-sessions',
+        'mains-exam-live-test': '/mentorship-live-test',
+        'live-test': '/mentorship-live-test'
+      };
+      return {
+        ...item,
+        children: item.children.map(child => {
+          const name = child.name?.trim().toLocaleLowerCase() || '';
+          const path = (child.path || '').replace(/^\/+/, '');
+          const canonicalPath = pathByName[name] || pathByLegacyPath[path];
+          return canonicalPath ? { ...child, path: canonicalPath, queryParams: undefined } : child;
+        })
+      };
+    }
+    if (item.name === 'Test Series') {
+      const pathByLegacyPath: Record<string, string> = {
+        'mains-test-series-materials': '/mains-mentorship-study-materials',
+        'mains-test-series-sessions': '/mains-mentorship-sessions',
+        'mains-test-series-live-test': '/mentorship-live-test'
+      };
+      return {
+        ...item,
+        children: item.children.map(series => {
+          if (series.name !== 'Mains Test Series' || !series.children) return series;
+          return {
+            ...series,
+            children: series.children.map(child => {
+              const path = (child.path || '').replace(/^\/+/, '');
+              const canonicalPath = pathByLegacyPath[path];
+              return canonicalPath ? { ...child, path: canonicalPath, queryParams: undefined } : child;
+            })
+          };
+        })
+      };
+    }
+    if (item.name !== 'Essay') return item;
+
+    return {
+      ...item,
+      children: item.children.map(child => {
+        const isEssayTestLink = child.name === 'Mains Test';
+        const isEssayMentorshipLink = child.name === 'Mentorship Sessions';
+        const isEssayMaterialsLink = child.name === 'Study Materials';
+        const isEssayLiveTestLink = child.name === 'Live Test';
+        return {
+          ...child,
+          ...(isEssayTestLink ? { path: '/mains-test-essay', queryParams: undefined } : {}),
+          ...(isEssayMentorshipLink ? { path: '/essay-sessions', queryParams: undefined } : {}),
+          ...(isEssayMaterialsLink ? { path: '/essay-materials', queryParams: undefined } : {}),
+          ...(isEssayLiveTestLink ? { path: '/essay-live-test', queryParams: { paper: 'Essay' } } : {}),
+          name: child.name === 'Daily Answer Writing'
+            ? 'Answer Writing'
+            : child.name === 'Daily Answer Evaluation'
+              ? 'Answer Evaluation'
+              : child.name
+        };
+      })
+    };
+  }));
   isMobile = signal(false);
   sidenavOpen = signal(true);
   showProfileDropdown = signal(false);
   showNotifications = signal(false);
-   private expandedMenus = signal<Set<string>>(new Set(['Prelims', 'Mains']));
+  markingNotificationsRead = signal(false);
+  notificationActionMessage = signal('');
+  private expandedMenus = signal<Set<string>>(new Set());
   
   private breakpointSubscription!: Subscription;
 
@@ -93,7 +181,11 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: NavigationEnd) => {
       if (this.authService.isLoggedIn() && !this.notificationService.notifications().length) this.notificationService.load();
+      if (this.authService.isLoggedIn()) this.notificationService.startPolling();
       this.currentRoute.set(event.url);
+      if (this.firstPathSegment(event.urlAfterRedirects) === 'dashboard') {
+        this.expandedMenus.set(new Set());
+      }
       // Close sidenav on mobile after navigation
       if (this.isMobile()) {
         this.closeSidenav();
@@ -106,6 +198,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   ngOnInit() {
     if (this.authService.isLoggedIn()) {
       this.notificationService.load();
+      this.notificationService.startPolling();
       this.authService.refreshUser().subscribe({ error: error => console.error('Unable to refresh navigation:', error) });
     }
     // Watch for screen size changes
@@ -141,6 +234,21 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   toggleNotifications() { this.showNotifications.update(value => !value); }
 
+  markAllNotificationsRead() {
+    if (!this.notificationService.unread() || this.markingNotificationsRead()) return;
+    this.markingNotificationsRead.set(true);
+    this.notificationActionMessage.set('');
+    this.notificationService.markAllRead().subscribe({
+      next: () => this.notificationActionMessage.set('All notifications marked as read.'),
+      error: error => {
+        console.error('Could not mark all notifications as read.', error);
+        this.notificationActionMessage.set('Could not mark notifications as read. Please try again.');
+        this.markingNotificationsRead.set(false);
+      },
+      complete: () => this.markingNotificationsRead.set(false)
+    });
+  }
+
   openNotification(item: StudentNotification) {
     this.notificationService.markRead(item);
     this.showNotifications.set(false);
@@ -154,6 +262,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy() {
+    this.notificationService.stopPolling();
     if (this.breakpointSubscription) {
       this.breakpointSubscription.unsubscribe();
     }
@@ -198,6 +307,24 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       return (names[0][0] + names[names.length - 1][0]).toUpperCase();
     }
     return user.fullName[0].toUpperCase();
+  }
+
+  getProfileImage(): string | null {
+    const user = this.getCurrentUser();
+    const image = user?.profileImage || user?.image;
+    if (!image || image === this.failedProfileImage) return null;
+
+    if (/^(https?:|data:)/i.test(image)) return image;
+    if (image.startsWith('//')) return `${window.location.protocol}${image}`;
+    if (image.startsWith('/')) return `${window.location.origin}${image}`;
+    return image;
+  }
+
+  private failedProfileImage: string | null = null;
+
+  onProfileImageError(): void {
+    const image = this.getCurrentUser()?.profileImage || this.getCurrentUser()?.image;
+    this.failedProfileImage = image || null;
   }
 
   // Toggle profile dropdown
@@ -289,10 +416,20 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
   }
 
-  toggleMenu(menuName: string): void {
+  menuKey(item: MenuItem, parent = ''): string {
+    return [parent, item.name, item.path].filter(Boolean).join('|');
+  }
+
+  toggleMenu(menuName: string, parentMenuName = ''): void {
     this.expandedMenus.update(menus => {
-      const updated = new Set(menus);
-      updated.has(menuName) ? updated.delete(menuName) : updated.add(menuName);
+      if (!parentMenuName) {
+        return menus.has(menuName) ? new Set() : new Set([menuName]);
+      }
+
+      const updated = new Set([...menus].filter(menu => menu === parentMenuName));
+      if (!menus.has(menuName)) {
+        updated.add(menuName);
+      }
       return updated;
     });
   }
@@ -316,26 +453,10 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     return (url || '').split(/[?#]/)[0].split('/').filter(Boolean)[0] || '';
   }
 
-  private withSeriesMenus(items: MenuItem[], user: { role?: string; type?: string } | null): MenuItem[] {
-    if (user?.role !== 'student') return items;
-    const hasTop = (path: string) => items.some(item => item.path === path);
-    const extras: MenuItem[] = [];
-    if ((user.type === 'pre' || user.type === 'combo') && !hasTop('/prelims-test-series')) {
-      extras.push({ name: 'Prelims Test Series', path: '/prelims-test-series', icon: 'event_note' });
-    }
-    if ((user.type === 'mains' || user.type === 'combo') && !hasTop('/mains-test-series')) {
-      extras.push({ name: 'Mains Test Series', path: '/mains-test-series', icon: 'event_note' });
-    }
-    const withoutNested = items.map(item => !item.children?.length ? item : {
-      ...item,
-      children: item.children.filter(child => child.path !== '/prelims-test-series' && child.path !== '/mains-test-series')
-    });
-    const insertAt = Math.min(1, withoutNested.length);
-    return [...withoutNested.slice(0, insertAt), ...extras, ...withoutNested.slice(insertAt)];
-  }
-
   logout() {
     this.closeProfileDropdown();
+    this.notificationService.stopPolling();
+    this.notificationService.clear();
     this.authService.logout();
     // Exit fullscreen if active
     if (this.fullscreenService.isFullscreen()) {

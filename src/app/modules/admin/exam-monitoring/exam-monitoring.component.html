@@ -13,7 +13,7 @@
       <div class="session" *ngFor="let session of sessions; trackBy: trackById" (click)="select(session)" [class.selected]="selected?._id === session._id">
         <img *ngIf="session.latestSnapshotUrl" [src]="session.latestSnapshotUrl" alt="Latest student snapshot">
         <div class="placeholder" *ngIf="!session.latestSnapshotUrl"><mat-icon>desktop_windows</mat-icon></div>
-        <span class="details"><strong>{{ studentName(session) }}</strong><small>{{ testName(session) }} · {{ session.testModel }}</small><small>{{ session.lastHeartbeatAt | date:'medium' }}</small></span>
+        <span class="details"><strong>{{ studentName(session) }}</strong><small>{{ testName(session) }} · {{ session.testModel }}</small><small>{{ (session.captureMode === 'screen' ? 'Screen only (webcam declined)' : session.captureMode === 'camera_screen' ? 'Camera + screen' : 'Camera') | t }}</small><small>{{ session.lastHeartbeatAt | date:'medium' }}</small></span>
         <span class="status" [class.online]="session.online">{{ (session.online ? 'LIVE' : session.status) | t }}</span>
         <button class="list-delete" type="button" (click)="deleteSession(session, $event)">Delete</button>
       </div>

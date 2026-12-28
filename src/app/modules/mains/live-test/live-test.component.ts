@@ -5,7 +5,7 @@ import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { Component, inject, signal, OnInit, OnDestroy, ViewChild, TemplateRef, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -21,6 +21,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { LiveTestService } from '../../../shared/services/live-test.service';
 import { ProctoringService } from '../../../shared/services/proctoring.service';
+import { matchesLiveTestScope } from '../../../shared/utils/paper-scope';
 
 // ============================================
 // INTERFACES
@@ -103,9 +104,9 @@ export interface TestParticipation {
           <div class="header-title">
             <h1>
               <i class="fas fa-video"></i> 
-              {{ isHindiMode ? 'लाइव टेस्ट' : 'Live Tests' }}
+              {{ isHindiMode ? 'लाइव टेस्ट' : (paperFilter === 'Essay' ? 'Essay Live Tests' : 'Live Tests') }}
             </h1>
-            <p>{{ isHindiMode ? 'UPSC मेन्स लाइव टेस्ट में शामिल हों' : 'Join UPSC Mains Live Test Sessions' }}</p>
+            <p>{{ isHindiMode ? (paperFilter === 'Essay' ? 'UPSC निबंध लाइव टेस्ट में शामिल हों' : 'UPSC मेन्स लाइव टेस्ट में शामिल हों') : (paperFilter === 'Essay' ? 'Join UPSC Essay Live Test Sessions' : 'Join UPSC Mains Live Test Sessions') }}</p>
           </div>
           <div class="lang-toggle">
             <button class="lang-btn" [class.active]="!isHindiMode" (click)="toggleLanguage(false)">English</button>
@@ -657,7 +658,7 @@ export interface TestParticipation {
 export class LiveTestComponent implements OnInit, OnDestroy {
   openSubmissionFile(submissionId: string) { this.dialog.open(SubmissionPdfComponent, {data:{submissionId},width:'95vw',maxWidth:'1100px'}); }
   testSearch='';testFilter='all';
-  get filteredTests(){return this.availableTests().filter(test=>(this.testFilter==='all'||(this.testFilter==='submitted'?test.status==='submitted':test.status!=='submitted'))&&[test.title,test.titleHi,test.description].join(' ').toLowerCase().includes(this.testSearch.toLowerCase()));}
+  get filteredTests(){return this.availableTests().filter(test=>matchesLiveTestScope(test.subject,this.paperFilter,this.optionalSubjectFilter,this.planFilter)&&(this.testFilter==='all'||(this.testFilter==='submitted'?test.status==='submitted':test.status!=='submitted'))&&[test.title,test.titleHi,test.description].join(' ').toLowerCase().includes(this.testSearch.toLowerCase()));}
 
   // ============================================
   // VIEW CHILDREN
@@ -675,7 +676,11 @@ export class LiveTestComponent implements OnInit, OnDestroy {
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private liveTestService = inject(LiveTestService);
+  private route = inject(ActivatedRoute);
   readonly proctoring = inject(ProctoringService);
+  paperFilter = '';
+  optionalSubjectFilter = '';
+  planFilter = '';
 
   // ============================================
   // SIGNALS
@@ -736,8 +741,15 @@ export class LiveTestComponent implements OnInit, OnDestroy {
   // LIFECYCLE HOOKS
   // ============================================
   ngOnInit() {
-    this.loadAvailableTests();
-    this.loadMyParticipations();
+    this.route.data.subscribe(data => {
+      this.planFilter = data['plan'] === 'pre' ? 'pre' : 'mains';
+    });
+    this.route.queryParamMap.subscribe(params => {
+      this.paperFilter = params.get('paper')?.trim() || this.route.snapshot.data['paper'] || 'Mains';
+      this.optionalSubjectFilter = params.get('optionalSubject')?.trim() || '';
+      this.loadAvailableTests();
+      this.loadMyParticipations();
+    });
     this.clockInterval = setInterval(() => {
       this.clock.update((value) => value + 1);
       const tests = this.availableTests();
@@ -751,9 +763,15 @@ export class LiveTestComponent implements OnInit, OnDestroy {
 
   loadMyParticipations() {
     this.isLoadingParticipation = true;
-    this.liveTestService.getMyParticipations().subscribe({
+    this.liveTestService.getMyParticipations(this.paperFilter).subscribe({
       next: response => {
-        this.myParticipations.set(response.data || []);
+        this.myParticipations.set((response.data || []).filter(participation =>
+          !!participation.testId && matchesLiveTestScope(
+            participation.testId.subject,
+            this.paperFilter,
+            this.optionalSubjectFilter
+          )
+        ));
         this.currentParticipationPage = 1;
         this.isLoadingParticipation = false;
       },
@@ -784,7 +802,7 @@ export class LiveTestComponent implements OnInit, OnDestroy {
   loadAvailableTests() {
     this.isLoading = true;
     
-    this.liveTestService.getAllStudentTests().subscribe({
+    this.liveTestService.getAllStudentTests(this.paperFilter).subscribe({
       next: (response) => {
         if (response.success) {
           this.availableTests.set(response.data);

@@ -33,13 +33,16 @@ export class MaterialsComponent implements OnInit {
   // Messages
   infoMessage = '';
   errorMessage = '';
-  section: 'pre' | 'mains' = 'pre';
+  section: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'pre';
   
   constructor(private directoryService: DirectoryService, private route: ActivatedRoute) {}
   
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.section = data['section'] === 'mains' ? 'mains' : 'pre';
+      const section = data['section'];
+      this.section = section === 'mains' || section === 'essay' || section === 'qualifying' || section === 'optional'
+        ? section
+        : 'pre';
       this.currentItem = null;
       this.navigationHistory = [];
       this.loadDirectoryTree();

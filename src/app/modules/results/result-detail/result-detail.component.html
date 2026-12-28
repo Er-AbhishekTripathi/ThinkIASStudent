@@ -20,10 +20,15 @@
               Detailed Result Analysis
             </mat-card-subtitle>
           </div>
-          <button mat-stroked-button color="primary" type="button" (click)="downloadQuestionPaper()">
+          <button mat-stroked-button color="primary" type="button" [matMenuTriggerFor]="questionPaperLanguageMenu">
             <mat-icon>download</mat-icon>
-            Download Question Paper
+            <span>Download Paper</span>
+            <mat-icon>arrow_drop_down</mat-icon>
           </button>
+          <mat-menu #questionPaperLanguageMenu="matMenu">
+            <button mat-menu-item type="button" (click)="downloadQuestionPaper('english')">English PDF</button>
+            <button mat-menu-item type="button" (click)="downloadQuestionPaper('hindi')">हिन्दी PDF</button>
+          </mat-menu>
         </div>
       </mat-card-header>
 
@@ -375,25 +380,25 @@
             <div class="question-content">
               <div class="question-header">
                 <h4>Question {{ i + 1 }}</h4>
-                <!-- Question Tags -->
-                <div class="question-tags" *ngIf="question.tags && question.tags.length > 0">
-                  <mat-chip-set>
-                    <mat-chip *ngFor="let tag of question.tags" 
-                              [style.background-color]="getCategoryColor(tag.tag.split('/')[0])"
-                              class="tag-chip"
-                              (click)="selectCategoryFromTag(tag.tag)">
-                      {{ tag.tag }}
-                    </mat-chip>
-                  </mat-chip-set>
-                </div>
                 <span class="status-badge" [class]="getAnswerStatus(question)">
                   {{ getAnswerStatusText(question) }}
                 </span>
               </div>
 
+              <div class="question-tags" *ngIf="question.tags?.length">
+                <mat-chip-set>
+                  <mat-chip *ngFor="let tag of question.tags"
+                            [style.background-color]="getCategoryColor(tag.tag.split('/')[0])"
+                            class="tag-chip"
+                            (click)="selectCategoryFromTag(tag.tag)">
+                    {{ tag.tag }}
+                  </mat-chip>
+                </mat-chip-set>
+              </div>
+              <p class="question-tags-empty" *ngIf="!question.tags?.length">No tags assigned</p>
+
               <!-- Question Text with Language Support -->
-              <p class="question-text" [innerHTML]="getQuestionText(question)">
-              </p>
+              <div class="question-text" [innerHTML]="getQuestionText(question)"></div>
 
               <!-- Options with Language Support -->
               <div class="options-list">
@@ -402,7 +407,7 @@
                   [class.selected-option]="j === question.studentAnswer"
                   [class.wrong-selection]="!question.isCorrect && j === question.studentAnswer">
                   <span class="option-letter">{{ getOptionLetter(j) }}</span>
-                  <span class="option-text" [innerHTML]="getOptionText(option)"></span>
+                  <div class="option-text" [innerHTML]="getOptionText(option)"></div>
                   <span *ngIf="j === question.correctAnswer" class="correct-indicator">✓ Correct Answer</span>
                   <span *ngIf="!question.isCorrect && j === question.studentAnswer" class="wrong-indicator">✗ Your Answer</span>
                 </div>

@@ -57,11 +57,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private http = inject(HttpClient);
   programs: any[] = [];
-  programGroups = [
-    {label:'Mentorship Program',hi:'मेंटरशिप प्रोग्राम',categories:['Mentorship Course','Optional Mentorship Course']},
-    {label:'Test Series',hi:'टेस्ट सीरीज',categories:['Test Series','Optional Test Series']}
-  ];
-  groupPrograms(group:any){return this.programs.filter(p=>group.categories.includes(p.programCategory));}
+  exams: any[] = [];
+  stages: any[] = [];
+  selectedMegaExam: any = null;
+  programGroups: Array<{label:string;hi:string;examination:string}> = [];
+  groupPrograms(group: any) {
+    return this.programs.filter(program => this.matchExam(program, { name: group.examination, _id: group.examination }));
+  }
   programDisplayName(program: any): string {
     if (this.currentLanguage !== 'hi') return program.programName;
     return program.programNameHindi?.trim() || this.languageService.text(program.programName);
@@ -85,7 +87,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     //   offset: 100
     // });
     
-    this.http.get<any>(environment.apiUrl + '/programs?activeOnly=true').subscribe({next:r=>this.programs=r.data||[],error:()=>this.programs=[]});
+    this.loadCatalog();
     this.checkMobileView();
     this.initializeLanguage();
     this.startLiveClock();
@@ -114,8 +116,92 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   
   @HostListener('window:resize', ['$event'])
   onResize(event: any) {
-    this.http.get<any>(environment.apiUrl + '/programs?activeOnly=true').subscribe({next:r=>this.programs=r.data||[],error:()=>this.programs=[]});
     this.checkMobileView();
+  }
+
+  loggedIn(): boolean {
+    return !!this.authService.getToken();
+  }
+
+  idOf(value: any): string {
+    if (!value) return '';
+    return typeof value === 'string' ? value : (value._id || '');
+  }
+
+  matchExam(program: any, exam: any): boolean {
+    if (!exam) return false;
+    const mapped = this.idOf(program?.examId);
+    return mapped === this.idOf(exam) || program?.examination === exam.name || program?.examination === exam.code;
+  }
+
+  megaPrograms(stageName: string): any[] {
+    if (!this.selectedMegaExam) return [];
+    return this.programs.filter((program) => this.matchExam(program, this.selectedMegaExam) && program.programStage === stageName);
+  }
+
+  megaPlans(stageName: string): any[] {
+    const seen = new Set<string>();
+    return this.megaPrograms(stageName).filter((program) => {
+      const key = program.programCategory || program.programName;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  testSeriesPrograms(): any[] {
+    const exam = this.selectedMegaExam;
+    return this.programs.filter((program) => (!exam || this.matchExam(program, exam)) && /test series/i.test(program.programCategory || ''));
+  }
+
+  testSeriesQuick(): any[] {
+    const order = ['Test Series', 'Optional Test Series'];
+    const seen = new Set<string>();
+    return this.testSeriesPrograms().filter((program) => {
+      const key = `${program.programStage}|${program.programCategory}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).sort((a, b) => {
+      const stage = (name: string) => (/prelims/i.test(name) ? 0 : /mains/i.test(name) ? 1 : 2);
+      return stage(a.programStage) - stage(b.programStage) || order.indexOf(a.programCategory) - order.indexOf(b.programCategory);
+    });
+  }
+
+  testSeriesLabel(program: any): string {
+    const exam = this.currentLanguage === 'hi'
+      ? (this.selectedMegaExam?.nameHindi || this.selectedMegaExam?.name || '')
+      : (this.selectedMegaExam?.name || '');
+    return `${exam} ${program.programStage} ${program.programCategory}`.replace(/\s+/g, ' ').trim();
+  }
+
+  selectMegaExam(exam: any, event?: Event): void {
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.selectedMegaExam = exam;
+  }
+
+  private loadCatalog(): void {
+    this.http.get<any>(environment.apiUrl + '/exams').subscribe({
+      next: (response) => {
+        this.exams = response?.data || [];
+        this.selectedMegaExam = this.exams[0] || null;
+        this.programGroups = this.exams.map((exam: any) => ({
+          label: exam.name,
+          hi: exam.nameHindi || exam.name,
+          examination: exam.name
+        }));
+      },
+      error: () => { this.exams = []; this.programGroups = []; }
+    });
+    this.http.get<any>(environment.apiUrl + '/program-stages').subscribe({
+      next: (response) => { this.stages = response?.data || []; },
+      error: () => { this.stages = []; }
+    });
+    this.http.get<any>(environment.apiUrl + '/programs?activeOnly=true').subscribe({
+      next: (response) => { this.programs = response.data || []; },
+      error: () => { this.programs = []; }
+    });
   }
   
   checkMobileView() {

@@ -110,8 +110,9 @@ export class LiveTestService {
   // shared/services/live-test.service.ts
 
 // Get all tests for students (with status)
-getAllStudentTests(): Observable<ApiResponse<LiveTest[]>> {
-  return this.http.get<ApiResponse<LiveTest[]>>(`${this.baseUrl}/student/all`);
+getAllStudentTests(paper?: string): Observable<ApiResponse<LiveTest[]>> {
+  const params = paper ? new HttpParams().set('paper', paper) : undefined;
+  return this.http.get<ApiResponse<LiveTest[]>>(`${this.baseUrl}/student/all`, { params });
 }
 
 // Get only currently available tests
@@ -134,7 +135,8 @@ submitLiveTestAnswer(testId: string, file: File, language: string): Observable<A
   return this.http.post<ApiResponse<any>>(`${this.baseUrl}/${testId}/submit`, formData);
 }
 
-getMyParticipations(): Observable<ApiResponse<any[]>> {
-  return this.http.get<ApiResponse<any[]>>(`${this.baseUrl}/student/my-participations`);
+getMyParticipations(paper?: string): Observable<ApiResponse<any[]>> {
+  const params = paper ? new HttpParams().set('paper', paper) : undefined;
+  return this.http.get<ApiResponse<any[]>>(`${this.baseUrl}/student/my-participations`, { params });
 }
 }

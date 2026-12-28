@@ -53,7 +53,8 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   proctoring = inject(ProctoringService);
   readonly language = inject(LanguageService);
   @ViewChild('proctorPreview') proctorPreview!: ElementRef<HTMLVideoElement>;
-  proctorMessage = signal('Camera recording is not active.');
+  proctorMessage = signal('Camera and screen recording are not active.');
+  cameraUnavailable = signal(false);
   
 
   test = signal<any>(null);
@@ -68,6 +69,9 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   // Fullscreen state
   isFullscreen = false;
   showFullscreenWarning = false;
+  monitoringResumeRequired = false;
+  monitoringResumeFailed = false;
+  recordingFinishing = false;
 
   // Settings
   readonly autoSaveInterval = 30000; // 30 seconds
@@ -102,6 +106,8 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   // Subscription references
   private testLoadSubscription: any;
   private testSubmitSubscription: any;
+  private recordingFinishPromise?: Promise<void>;
+  private readonly examShortcutListener = (event: KeyboardEvent) => this.preventExamExitShortcut(event);
 
   // Computed properties
   currentQuestion = computed(() => {
@@ -166,6 +172,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     // Fullscreen change detection
     document.addEventListener('fullscreenchange', this.handleFullscreenChange.bind(this));
     document.addEventListener('webkitfullscreenchange', this.handleFullscreenChange.bind(this));
+    document.addEventListener('keydown', this.examShortcutListener, true);
     
     // Setup direct window listeners
     this.setupDirectWindowListeners();
@@ -196,10 +203,62 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     if (!this.proctorPreview || this.proctoring.starting()) return;
     try {
       await this.proctoring.start(this.testId, this.proctorPreview.nativeElement);
+      this.cameraUnavailable.set(false);
       this.proctorMessage.set('Camera and recording active');
-    } catch {
-      this.proctorMessage.set('Camera permission denied. This event has been reported.');
+    } catch (error) {
+      console.error('Camera recording could not be started.', error);
+      this.cameraUnavailable.set(true);
+      this.proctorMessage.set('Camera is unavailable. You can share your screen instead, or continue without recording.');
     }
+  }
+
+  async enableScreenRecording() {
+    if (!this.proctorPreview || this.proctoring.starting()) return;
+    try {
+      await this.proctoring.startScreenOnly(this.testId, this.proctorPreview.nativeElement);
+      this.cameraUnavailable.set(false);
+      this.proctorMessage.set('Screen recording is active. Your webcam is not being accessed; your selected screen may be recorded and viewed live by exam monitoring.');
+    } catch (error) {
+      console.error('Screen recording could not be started.', error);
+      this.cameraUnavailable.set(true);
+      this.proctorMessage.set('Screen sharing did not start. Retry, or continue without recording.');
+      this.snackBar.open('Screen recording did not start. You may retry or continue without recording.', 'Close', { duration: 6000 });
+    }
+  }
+
+  async resumeExamMonitoring() {
+    if (!this.proctorPreview || this.recordingFinishing || this.proctoring.pendingRecording() || this.proctoring.starting()) return;
+    if (!this.isFullscreen) {
+      this.enterFullscreen();
+      return;
+    }
+    try {
+      await this.proctoring.resumeAfterFullscreen(this.testId, this.proctorPreview.nativeElement);
+      this.monitoringResumeRequired = false;
+      this.monitoringResumeFailed = false;
+      this.proctorMessage.set('Screen recording is active again.');
+      this.startTimer();
+    } catch (error) {
+      this.monitoringResumeFailed = true;
+      console.error('Exam monitoring could not be resumed.', error);
+      this.snackBar.open('Monitoring could not resume automatically. Choose a screen and retry.', 'Close', { duration: 6000 });
+    }
+  }
+
+  async retryFullscreenRecording() {
+    if (this.proctoring.uploading()) return;
+    try {
+      await this.proctoring.finish();
+      if (this.isFullscreen && this.monitoringResumeRequired) await this.resumeExamMonitoring();
+    } catch (error) {
+      console.error('Exam recording upload retry failed.', error);
+      this.snackBar.open('Recording upload failed. Please retry before resuming the exam.', 'Close', { duration: 6000 });
+    }
+  }
+
+  continueWithoutRecording() {
+    this.cameraUnavailable.set(false);
+    this.proctorMessage.set('Continuing without camera or screen recording.');
   }
 
   private handleWindowFocus(event: FocusEvent) {
@@ -239,17 +298,15 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
         // Load saved progress (without violations)
         this.loadSavedProgress(testId);
         
-        this.startTimer();
         this.loading.set(false);
+        this.startTimer();
         this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading test:', error);
         this.loading.set(false);
-        
-        // Show error message
-        // this.snackBar.open('Error loading test. Please try again.', 'Close', { duration: 4000 });
-        
+        this.snackBar.open('Error loading test. Please try again.', 'Close', { duration: 6000 });
+
         // Exit fullscreen if active
         if (this.fullscreenService.isFullscreen()) {
           this.fullscreenService.exitFullscreen();
@@ -272,26 +329,44 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
 
   loadSavedProgress(testId: string) {
     const savedData = this.autoSaveService.loadProgress(testId);
-    if (savedData) {
-      // Load answers
-      savedData.answers.forEach((answer: number, index: number) => {
-        if (answer !== null && answer !== undefined) {
-          this.answers.at(index).setValue(answer);
+    if (savedData && typeof savedData === 'object' && Array.isArray(savedData.answers)) {
+      let skippedAnswers = false;
+
+      savedData.answers.forEach((answer: unknown, index: number) => {
+        if (index >= this.answers.length) {
+          skippedAnswers = true;
+          return;
+        }
+        if (answer === null || answer === undefined) return;
+        if (Number.isInteger(answer) && Number(answer) >= 0 && Number(answer) <= 3) {
+          this.answers.at(index).setValue(Number(answer));
+        } else {
+          skippedAnswers = true;
         }
       });
       
       // Load review questions
-      if (savedData.reviewQuestions) {
-        this.reviewQuestions.set(savedData.reviewQuestions);
+      if (Array.isArray(savedData.reviewQuestions)) {
+        this.reviewQuestions.set(savedData.reviewQuestions.filter(
+          (index: unknown) => Number.isInteger(index) && Number(index) >= 0 && Number(index) < this.answers.length
+        ));
       }
       
       // Load current question index
-      if (savedData.currentQuestionIndex !== undefined) {
-        this.currentQuestionIndex.set(savedData.currentQuestionIndex);
+      if (Number.isInteger(savedData.currentQuestionIndex)) {
+        this.currentQuestionIndex.set(Math.min(
+          Math.max(savedData.currentQuestionIndex, 0),
+          Math.max(this.answers.length - 1, 0)
+        ));
       }
       
-      // Calculate time left based on saved start time
-      if (savedData.startTime) {
+      // Prefer the last saved remaining time so fullscreen pauses survive a reload.
+      if (Number.isFinite(savedData.timeLeft) && savedData.timeLeft >= 0) {
+        this.timeLeft.set(Math.min(this.testDuration, Math.floor(savedData.timeLeft)));
+        this.startTime = Number.isFinite(savedData.startTime) && savedData.startTime > 0
+          ? new Date(savedData.startTime)
+          : new Date();
+      } else if (Number.isFinite(savedData.startTime) && savedData.startTime > 0) {
         const elapsedSeconds = Math.floor((Date.now() - savedData.startTime) / 1000);
         const timeSpent = Math.min(elapsedSeconds, this.testDuration);
         const calculatedTimeLeft = Math.max(0, this.testDuration - timeSpent);
@@ -315,7 +390,18 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
       }
       
       this.snackBar.open('Previous progress restored', 'OK', { duration: 3000 });
+      if (skippedAnswers) {
+        this.snackBar.open(
+          'Some saved answers could not be restored because the test questions changed.',
+          'OK',
+          { duration: 5000 }
+        );
+      }
     } else {
+      if (savedData) {
+        console.warn('Discarding saved progress with an invalid answer list for test:', testId);
+        this.autoSaveService.clearProgress(testId);
+      }
       // No saved data, start fresh
       this.timeLeft.set(this.testDuration);
       this.startTime = new Date();
@@ -331,6 +417,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
       reviewQuestions: this.reviewQuestions(),
       currentQuestionIndex: this.currentQuestionIndex(),
       startTime: this.startTime.getTime(),
+      timeLeft: this.timeLeft(),
       testDuration: this.testDuration,
       timestamp: Date.now()
     };
@@ -393,9 +480,31 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     
     this.checkFullscreen();
     if (!this.isFullscreen && !this.isTestSubmitted) {
+      this.stopTimer();
+      this.autoSave();
       this.showFullscreenWarning = true;
+      if (this.proctoring.active()) {
+        this.monitoringResumeRequired = true;
+        this.proctoring.violation('fullscreen_exited');
+        this.recordingFinishing = true;
+        void this.proctoring.finishForFullscreenExit().catch(error => {
+          console.error('Recording could not be finalized after fullscreen exit.', error);
+          this.snackBar.open('Recording could not be saved. Retry saving before resuming the exam.', 'Close', { duration: 6000 });
+        }).finally(() => {
+          this.recordingFinishing = false;
+          if (this.isFullscreen && this.monitoringResumeRequired && !this.proctoring.pendingRecording()) {
+            void this.resumeExamMonitoring();
+          }
+        });
+      } else {
+        this.proctoring.violation('fullscreen_exited');
+      }
     } else {
       this.showFullscreenWarning = false;
+      this.startTimer();
+      if (this.monitoringResumeRequired && !this.recordingFinishing && !this.proctoring.pendingRecording()) {
+        void this.resumeExamMonitoring();
+      }
     }
   }
 
@@ -416,16 +525,17 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   startTimer() {
-    if (this.timer) clearInterval(this.timer);
+    this.stopTimer();
+    if (!this.canRunExamTimer()) return;
     
     this.timer = setInterval(() => {
-      if (this.destroyed) {
-        clearInterval(this.timer);
+      if (!this.canRunExamTimer()) {
+        this.stopTimer();
         return;
       }
       
       this.timeLeft.update(t => {
-        const newTime = t - 1;
+        const newTime = Math.max(0, t - 1);
         return newTime;
       });
 
@@ -433,6 +543,29 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
         this.autoSubmit();
       }
     }, 1000);
+  }
+
+  private canRunExamTimer(): boolean {
+    return this.isFullscreen &&
+      !this.showFullscreenWarning &&
+      !this.monitoringResumeRequired &&
+      !this.monitoringResumeFailed &&
+      !this.recordingFinishing &&
+      !this.proctoring.pendingRecording() &&
+      !this.proctoring.uploading() &&
+      !this.isTestSubmitted &&
+      !this.isSubmitting &&
+      !this.destroyed &&
+      !!this.test() &&
+      !this.loading() &&
+      !this.test()?.waiting;
+  }
+
+  private stopTimer(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
   }
 
   formatTime(seconds: number): string {
@@ -546,9 +679,54 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  private preventExamExitShortcut(event: KeyboardEvent): void {
+    if (this.isTestSubmitted || this.destroyed) return;
+
+    const key = event.key.toLowerCase();
+    const hasCommandModifier = event.ctrlKey || event.metaKey;
+    const browserShortcut = hasCommandModifier && (
+      ['r', 'w', 't', 'n', 'l', 'p', 's', 'u', 'd', 'tab'].includes(key) ||
+      (event.shiftKey && ['r', 't', 'n', 'i', 'j', 'c', 'delete'].includes(key))
+    );
+    const altShortcut = event.altKey && ['tab', 'arrowleft', 'arrowright', 'f4', 'space'].includes(key);
+    const blocked = key === 'escape' || ['f5', 'f11', 'f12'].includes(key) || browserShortcut || altShortcut;
+    if (!blocked) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.proctoring.violation('blocked_keyboard_shortcut');
+  }
+
   onLanguageChange() {
     this.language.set(this.selectedLanguage === 'hindi' ? 'hi' : 'en');
     localStorage.setItem('test_language', this.selectedLanguage);
+  }
+
+  getOptionText(option: unknown): string {
+    if (typeof option === 'string') return option;
+    if (!option || typeof option !== 'object') return '';
+
+    const optionData = option as Record<string, unknown>;
+    const optionText = optionData['optionText'];
+    const localizedText = optionText && typeof optionText === 'object'
+      ? optionText as Record<string, unknown>
+      : optionData;
+
+    const candidates = this.selectedLanguage === 'hindi'
+      ? [
+          localizedText['hindi'], localizedText['hi'],
+          optionData['hindi'], optionData['hi'],
+          localizedText['english'], localizedText['en'],
+          optionData['english'], optionData['en'], optionText
+        ]
+      : [
+          localizedText['english'], localizedText['en'],
+          optionData['english'], optionData['en'],
+          localizedText['hindi'], localizedText['hi'],
+          optionData['hindi'], optionData['hi'], optionText
+        ];
+
+    return candidates.find((text): text is string => typeof text === 'string' && text.trim().length > 0) ?? '';
   }
 
   // Submission Methods
@@ -583,7 +761,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isSubmitting = true;
     
     // Stop timers
-    if (this.timer) clearInterval(this.timer);
+    this.stopTimer();
     
     // Disable form
     this.isTestSubmitted = true;
@@ -598,7 +776,7 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
         selectedOption: option ?? -1
       })),
       reviewQuestions: this.reviewQuestions(),
-      timeTaken: Math.floor((new Date().getTime() - this.startTime.getTime()) / 1000),
+      timeTaken: Math.max(0, this.testDuration - this.timeLeft()),
       isAutoSubmit: isAutoSubmit,
       completedAt: new Date().toISOString()
     };
@@ -612,14 +790,20 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     
     // Single subscription with take(1) to prevent duplicate calls
     this.testSubmitSubscription = this.testService.submitTest(this.testId, submission).subscribe({
-      next: (result) => {
+      next: async (result) => {
         console.log('Test submission successful:', result);
-        
+
+        this.finishProctoringRecording().catch(error => {
+          console.error('Recording upload failed after test submission.', error);
+          if (!this.destroyed) {
+            this.snackBar.open('Test submitted, but recording upload needs retry.', 'Close', { duration: 5000 });
+          }
+        });
+
         if (this.destroyed) return;
         
         // Store the result
         this.submissionResult = result;
-        this.proctoring.finish().catch(() => this.snackBar.open('Test submitted, but recording upload needs retry.', 'Close', { duration: 5000 }));
         
         // Clear saved progress
         this.autoSaveService.clearProgress(this.testId);
@@ -684,16 +868,20 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
   // Cleanup method
   ngOnDestroy() {
     console.log('TakeTestComponent destroying...');
+
+    if (!this.isTestSubmitted && this.test()) {
+      this.autoSave();
+    }
     
     // Set destroyed flag
     this.destroyed = true;
-    if (!this.isTestSubmitted) this.proctoring.stopWithoutUpload();
+    this.proctoring.finishForExamExit().catch(error => {
+      console.error('Recording upload failed after leaving the test.', error);
+    });
     
     // Clear timers
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
-    }
+    this.stopTimer();
+
     if (this.countdownTimer) {
       clearInterval(this.countdownTimer);
       this.countdownTimer = null;
@@ -726,13 +914,16 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
     window.removeEventListener('beforeunload', this.handleBeforeUnload.bind(this));
     document.removeEventListener('fullscreenchange', this.handleFullscreenChange.bind(this));
     document.removeEventListener('webkitfullscreenchange', this.handleFullscreenChange.bind(this));
-    
-    // Auto-save on destroy
-    if (!this.isTestSubmitted && this.test()) {
-      this.autoSave();
-    }
+    document.removeEventListener('keydown', this.examShortcutListener, true);
     
     // Reset initialization flag
     this.isInitialized = false;
+  }
+
+  private finishProctoringRecording(): Promise<void> {
+    if (!this.recordingFinishPromise) {
+      this.recordingFinishPromise = this.proctoring.finish();
+    }
+    return this.recordingFinishPromise;
   }
 }

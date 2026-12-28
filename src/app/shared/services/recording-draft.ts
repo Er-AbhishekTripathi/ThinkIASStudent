@@ -1,4 +1,4 @@
-export interface RecordingDraft { owner: string; sessionId: string; blob: Blob; }
+export interface RecordingDraft { owner: string; sessionId: string; recordingId?: string; blob: Blob; }
 
 // A completed recording remains recoverable after refresh until its upload succeeds.
 export async function recordingDraft(owner: string, write?: RecordingDraft | null): Promise<RecordingDraft | undefined> {

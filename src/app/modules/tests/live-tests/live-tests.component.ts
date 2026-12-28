@@ -1,21 +1,28 @@
 
-import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, signal, OnInit, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 import { AuthService } from '../../../shared/services/auth.service';
 import { TestService } from '../../../shared/services/test.service';
 import { CreateTestDialogComponent } from '../create-test-dialog/create-test-dialog.component';
+import { matchesPaperFilter } from '../../../shared/utils/paper-scope';
+
+export function isTestExpired(test: any, now = Date.now()): boolean {
+  const expiry = new Date(test?.reopenUntil || test?.endTime || '').getTime();
+  return Number.isFinite(expiry) && expiry <= now;
+}
 
 @Component({
   selector: 'app-live-tests',
@@ -41,11 +48,27 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   private testService = inject(TestService);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
+  private changeDetector = inject(ChangeDetectorRef);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private rulesDialogRef?: MatDialogRef<unknown>;
+  private introductionDialogRef?: MatDialogRef<unknown>;
+  private autoStartTestSubscription?: Subscription;
+  private requestedStartTestId = '';
+  private requestedStartFromSeries = false;
+  private requestedStartHandled = false;
+
+  @ViewChild('rulesDialog') rulesDialog!: TemplateRef<unknown>;
+  @ViewChild('introductionDialog') introductionDialog!: TemplateRef<unknown>;
+  @ViewChild('essayQuestionsDialog') essayQuestionsDialog!: TemplateRef<unknown>;
+  @ViewChild('essaySubmissionDialog') essaySubmissionDialog!: TemplateRef<unknown>;
 
   tests = signal<any[]>([]);
   now = Date.now();
   private clock: ReturnType<typeof setInterval> | null = null;
+  private queryParamsSubscription?: Subscription;
+  optionalSubjectFilter = '';
+  paperFilter = '';
   search = '';
   statusFilter = 'all';
   dateFrom = '';
@@ -58,12 +81,15 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     return this.tests()
       .filter((test) => {
         const text = [test.title, test.description, test.titleHi, test.descriptionHi].join(' ').toLowerCase();
-        const matchesSearch = !query || text.includes(query);
+        const matchesOptionalSubject = !this.optionalSubjectFilter ||
+          test.optionalSubject?.trim().toLocaleLowerCase() === this.optionalSubjectFilter.toLocaleLowerCase();
+        const matchesPaper = this.testKind !== 'mains' ? true : matchesPaperFilter(test, this.paperFilter);
+        const matchesSearch = !query || (!isTestExpired(test, this.now) && text.includes(query));
         const matchesStatus = this.matchesStatusFilter(test);
         const matchesFrom = !this.dateFrom || new Date(test.startTime).getTime() >= new Date(`${this.dateFrom}T00:00:00`).getTime();
         const matchesTo = !this.dateTo || new Date(test.startTime).getTime() <= new Date(`${this.dateTo}T23:59:59`).getTime();
 
-        return matchesSearch && matchesStatus && matchesFrom && matchesTo;
+        return matchesOptionalSubject && matchesPaper && matchesSearch && matchesStatus && matchesFrom && matchesTo;
       })
       .sort((a, b) => {
         const startA = new Date(a.startTime).getTime();
@@ -76,6 +102,7 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   loading = signal(false);
   pdfDownloading = signal<string | null>(null);
   isAdmin = this.authService.currentUser()?.role === 'admin';
+  testKind = this.route.snapshot.data['testKind'] === 'mains' ? 'mains' : 'pre';
 
   // Rules modal state
   showRulesModal = false;
@@ -84,10 +111,29 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   agreeToRules = false;
   agreeToIntro = false; // New flag for intro page agreement
   selectedTest: any = null;
+  private selectedTestAvailabilityConfirmed = false;
   showIntroductionModal = false;
   introductionTest: any = null;
+  essayDialogTest: any = null;
+  essayQuestions: Array<{ questionText?: string; questionTextHi?: string }> = [];
+  essaySelectedFile: File | null = null;
+  essaySelectedLanguage = '';
+  private essayDialogRef?: MatDialogRef<unknown>;
 
   ngOnInit() {
+    this.optionalSubjectFilter = this.route.snapshot.queryParamMap.get('optionalSubject')?.trim() || '';
+    this.paperFilter = this.route.snapshot.queryParamMap.get('paper')?.trim() ||
+      this.route.snapshot.data['paper']?.trim() || '';
+    this.requestedStartTestId = this.route.snapshot.queryParamMap.get('startTestId') || '';
+    this.requestedStartFromSeries = this.route.snapshot.queryParamMap.get('startFromSeries') === 'true';
+    this.queryParamsSubscription = this.route.queryParamMap.subscribe((params) => {
+      const optionalSubject = params.get('optionalSubject')?.trim() || '';
+      const paper = params.get('paper')?.trim() || this.route.snapshot.data['paper']?.trim() || '';
+      if (optionalSubject === this.optionalSubjectFilter && paper === this.paperFilter) return;
+      this.optionalSubjectFilter = optionalSubject;
+      this.paperFilter = paper;
+      if (this.testKind === 'mains') this.loadTests();
+    });
     this.loadTests();
     this.clock = setInterval(() => this.now = Date.now(), 1000);
   }
@@ -121,14 +167,25 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() { if (this.clock) clearInterval(this.clock); }
+  ngOnDestroy() {
+    if (this.clock) clearInterval(this.clock);
+    this.queryParamsSubscription?.unsubscribe();
+    this.autoStartTestSubscription?.unsubscribe();
+    this.rulesDialogRef?.close();
+    this.introductionDialogRef?.close();
+    this.essayDialogRef?.close();
+  }
   countdown(test: any): string {
     if (!test?.startTime) return '';
     const ms = +new Date(test.startTime) - this.now;
     if (ms <= 0) return '';
-    const s = Math.floor(ms / 1000);
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    const seconds = Math.floor(ms / 1000);
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+    const time = [hours, minutes, remainingSeconds].map(value => String(value).padStart(2, '0')).join(':');
+    return days ? `${days}d ${time}` : time;
   }
 
   loadTests() {
@@ -138,24 +195,170 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
         next: (tests) => {
           this.tests.set(tests);
           this.loading.set(false);
+          this.tryAutoStartRequestedTest(tests);
         },
         error: (error) => {
           this.snackBar.open('Error loading tests', 'Close', { duration: 3000 });
           this.loading.set(false);
+          this.tryAutoStartRequestedTest([]);
         }
       });
     } else {
-      this.testService.getUpcomingTests().subscribe({
+      const tests$ = this.testKind === 'mains'
+        ? this.testService.getMainsTests(this.optionalSubjectFilter, false, this.paperFilter)
+        : this.testService.getUpcomingTests();
+      tests$.subscribe({
         next: (tests) => {
           this.tests.set(tests);
           this.loading.set(false);
+          this.tryAutoStartRequestedTest(tests);
         },
         error: (error) => {
           this.snackBar.open('Error loading tests', 'Close', { duration: 3000 });
           this.loading.set(false);
+          this.tryAutoStartRequestedTest([]);
         }
       });
     }
+  }
+
+  get isEssayList(): boolean {
+    return this.paperFilter.trim().toLocaleLowerCase() === 'essay';
+  }
+
+  testSubjectLabel(test: any): string {
+    return test?.optionalSubject?.trim()
+      || test?.subject?.trim()
+      || test?.paper?.trim()
+      || this.optionalSubjectFilter
+      || '';
+  }
+
+  viewQuestions(test: any): void {
+    if (!this.canStartTest(test) && !test.submitted) {
+      this.snackBar.open('Questions are available during the test window', 'Close', { duration: 3000 });
+      return;
+    }
+    this.essayDialogTest = test;
+    this.essayQuestions = Array.isArray(test.questions) ? test.questions : [];
+    this.essayDialogRef = this.dialog.open(this.essayQuestionsDialog, {
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      autoFocus: false,
+      panelClass: 'essay-action-dialog'
+    });
+  }
+
+  questionText(question: { questionText?: string; questionTextHi?: string }): string {
+    const hindi = localStorage.getItem('preferredLanguage') === 'hi';
+    return (hindi ? question.questionTextHi : question.questionText) || question.questionText || question.questionTextHi || '';
+  }
+
+  canDownloadQuestionPaper(test: any): boolean {
+    return !!(test?.questionPaperPDF || test?.questionPaperPDFHi);
+  }
+
+  downloadQuestionPaper(test: any): void {
+    if (!this.canStartTest(test) && !this.isTestExpired(test) && !test.submitted) {
+      this.snackBar.open('Only available during the test window', 'Close', { duration: 3000 });
+      return;
+    }
+    const hindi = localStorage.getItem('preferredLanguage') === 'hi';
+    const url = hindi
+      ? (test.questionPaperPDFHi || test.questionPaperPDF)
+      : (test.questionPaperPDF || test.questionPaperPDFHi);
+    if (url) {
+      window.open(url, '_blank');
+      return;
+    }
+    this.downloadPdf(test._id, hindi ? 'hi' : 'en');
+  }
+
+  submitEssayAnswer(test: any): void {
+    if (test.submitted) {
+      this.snackBar.open('Answer already submitted', 'Close', { duration: 3000 });
+      return;
+    }
+    if (!this.canStartTest(test)) {
+      this.snackBar.open('Answer submission is available during the test window', 'Close', { duration: 3000 });
+      return;
+    }
+    this.essayDialogTest = test;
+    this.essaySelectedFile = null;
+    this.essaySelectedLanguage = '';
+    this.essayDialogRef = this.dialog.open(this.essaySubmissionDialog, {
+      width: '520px',
+      maxWidth: 'calc(100vw - 32px)',
+      autoFocus: false,
+      disableClose: true,
+      panelClass: 'essay-action-dialog'
+    });
+  }
+
+  selectEssayPdf(language: 'en' | 'hi'): void {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.pdf,application/pdf';
+    fileInput.onchange = (event: Event) => {
+      const file = (event.target as HTMLInputElement).files?.[0];
+      if (file && file.type === 'application/pdf') {
+        this.essaySelectedFile = file;
+        this.essaySelectedLanguage = language;
+        this.changeDetector.detectChanges();
+      } else {
+        this.snackBar.open('Please select a PDF file', 'Close', { duration: 3000 });
+      }
+    };
+    fileInput.click();
+  }
+
+  clearEssayPdf(): void {
+    this.essaySelectedFile = null;
+    this.essaySelectedLanguage = '';
+  }
+
+  confirmEssayPdfSubmit(): void {
+    if (!this.essaySelectedFile || !this.essayDialogTest) {
+      this.snackBar.open('Please select a PDF file', 'Close', { duration: 3000 });
+      return;
+    }
+    this.tests.update(tests => tests.map(item =>
+      item._id === this.essayDialogTest._id ? { ...item, submitted: true } : item
+    ));
+    this.snackBar.open('Answer submitted', 'Close', { duration: 3000 });
+    this.closeEssayDialogs();
+  }
+
+  closeEssayDialogs(): void {
+    this.essayDialogRef?.close();
+    this.essayDialogRef = undefined;
+    this.essayDialogTest = null;
+    this.essayQuestions = [];
+    this.essaySelectedFile = null;
+    this.essaySelectedLanguage = '';
+  }
+
+  private tryAutoStartRequestedTest(tests: any[]): void {
+    if (!this.requestedStartTestId || this.requestedStartHandled) return;
+    this.requestedStartHandled = true;
+
+    if (this.testKind === 'mains' && !this.requestedStartFromSeries) {
+      return;
+    }
+
+    const test = tests.find(item => item._id === this.requestedStartTestId);
+    if (test) {
+      this.showTestRules(test, this.requestedStartFromSeries);
+      return;
+    }
+
+    this.autoStartTestSubscription = this.testService.getTestById(this.requestedStartTestId).subscribe({
+      next: requestedTest => this.showTestRules(requestedTest, this.requestedStartFromSeries),
+      error: error => {
+       console.error('Unable to load the Test Center exam.', error);
+       this.snackBar.open(error.error?.message || 'Unable to open this exam. Please try again.', 'Close', { duration: 5000 });
+      }
+    });
   }
 
   openCreateTestDialog(test?: any) {
@@ -203,6 +406,7 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   // }
 
   canStartTest(test: any): boolean {
+    if (this.isTestExpired(test)) return false;
     if (test.canTake) return true;
     if (!test.startTime || !test.endTime) return false;
     const now = new Date();
@@ -212,18 +416,23 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     return now >= startTime && now <= endTime;
   }
 
-  showTestRules(test: any) {
-    if (this.countdown(test)) {
-      this.router.navigate(['/take-test', test._id]);
+  isTestExpired(test: any): boolean {
+    return isTestExpired(test, this.now);
+  }
+
+  showTestRules(test: any, availabilityConfirmed = false) {
+    if (this.testKind === 'mains') {
       return;
     }
-    if (this.canStartTest(test)) {
+    if (availabilityConfirmed || this.canStartTest(test)) {
       this.selectedTest = test;
+      this.selectedTestAvailabilityConfirmed = availabilityConfirmed;
       this.showRulesModal = true;
+      this.rulesDialogRef = this.openModal(this.rulesDialog);
       this.showIntroPage = false; // Start with rules page
       this.agreeToRules = false;
       this.agreeToIntro = false;
-      this.rulesLanguage = 'english';
+      this.rulesLanguage = localStorage.getItem('preferredLanguage') === 'hi' ? 'hindi' : 'english';
     } else {
       const now = new Date();
       const startTime = new Date(test.startTime);
@@ -236,9 +445,12 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   }
 
   cancelStartTest() {
+    this.rulesDialogRef?.close();
+    this.rulesDialogRef = undefined;
     this.showRulesModal = false;
     this.showIntroPage = false;
     this.selectedTest = null;
+    this.selectedTestAvailabilityConfirmed = false;
     this.agreeToRules = false;
     this.agreeToIntro = false;
   }
@@ -255,17 +467,23 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
 
   proceedToTest() {
     if (this.agreeToIntro && this.selectedTest) {
+      this.rulesDialogRef?.close();
+      this.rulesDialogRef = undefined;
       this.showRulesModal = false;
       this.showIntroPage = false;
-      this.startTest(this.selectedTest);
+      this.startTest(this.selectedTest, this.selectedTestAvailabilityConfirmed);
       this.selectedTest = null;
+      this.selectedTestAvailabilityConfirmed = false;
       this.agreeToRules = false;
       this.agreeToIntro = false;
     }
   }
 
-  startTest(test: any) {
-    if (this.canStartTest(test)) {
+  startTest(test: any, availabilityConfirmed = false) {
+    if (this.testKind === 'mains') {
+      return;
+    }
+    if (availabilityConfirmed || this.canStartTest(test)) {
       this.router.navigate(['/take-test', test._id]);
     }
   }
@@ -276,12 +494,36 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
 
   viewIntroduction(test: any) {
     this.introductionTest = test;
+    this.rulesLanguage = localStorage.getItem('preferredLanguage') === 'hi' ? 'hindi' : 'english';
     this.showIntroductionModal = true;
+    this.introductionDialogRef = this.openModal(this.introductionDialog);
   }
 
   closeIntroduction() {
+    this.introductionDialogRef?.close();
+    this.introductionDialogRef = undefined;
     this.showIntroductionModal = false;
     this.introductionTest = null;
+  }
+
+  private openModal(template: TemplateRef<unknown>): MatDialogRef<unknown> {
+    return this.dialog.open(template, {
+      width: '100vw',
+      height: '100dvh',
+      maxWidth: '100vw',
+      maxHeight: '100dvh',
+      panelClass: 'live-test-modal-pane',
+      hasBackdrop: false,
+      disableClose: true,
+      autoFocus: false
+    });
+  }
+
+  getIntroContent(test: any): string {
+    if (this.rulesLanguage === 'hindi') {
+      return test?.introPageHi || test?.introPage || '';
+    }
+    return test?.introPage || '';
   }
 
   // PDF Download functionality

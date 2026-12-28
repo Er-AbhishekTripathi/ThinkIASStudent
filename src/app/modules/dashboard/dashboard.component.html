@@ -15,45 +15,92 @@
   <ng-container *ngIf="!loading() && currentUser()?.role === 'student'">
     <section class="dashboard-quick-stats" *ngIf="activePlanIds().length > 0">
       <a class="quick-stat-link" routerLink="/prelims-results"><mat-icon>task_alt</mat-icon><span><strong>{{ completedTestsCount() }}</strong>{{ 'Tests completed' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
-      <a class="quick-stat-link" routerLink="/prelims-tests"><mat-icon>event</mat-icon><span><strong>{{ upcomingTests().length }}</strong>{{ 'Upcoming tests' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
+      <a class="quick-stat-link" routerLink="/test-center"><mat-icon>quiz</mat-icon><span><strong>{{ managedTestsCount() }}</strong>{{ 'Manage Tests' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
+      <a class="quick-stat-link" routerLink="/test-center"><mat-icon>library_books</mat-icon><span><strong>{{ testSeriesCount() }}</strong>{{ 'Test Series' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
       <a class="quick-stat-link" routerLink="/prelims-results"><mat-icon>insights</mat-icon><span><strong>{{ recentResults().length }}</strong>{{ 'Recent results' | t }}</span><mat-icon class="quick-stat-arrow">arrow_forward</mat-icon></a>
     </section>
-    <section *ngIf="currentUser()?.type !== 'fresh'" class="stats-grid">
-      <mat-card class="student-exam-card" *ngIf="currentUser()?.type === 'pre' || currentUser()?.type === 'combo'">
+    <section *ngIf="hasUpcomingSeriesExams() || interruptedTests().length" class="stats-grid student-exam-grid">
+      <mat-card class="student-exam-card" *ngIf="(currentUser()?.type === 'pre' || currentUser()?.type === 'combo') && prelimsUpcomingExams().length">
         <mat-card-content>
           <div class="student-exam-heading"><div><span class="section-kicker">{{ 'PRELIMS' | t }}</span><h2>{{ 'Prelims' | t }}</h2></div><mat-icon>quiz</mat-icon></div>
           <p class="student-exam-summary">{{ prelimsCompletedCount() }} {{ 'Completed Tests' | t }}</p>
-          <div class="dashboard-exam-list" *ngIf="prelimsExams().length; else noPrelimsExams">
-            <article class="dashboard-exam-row" *ngFor="let exam of prelimsExams().slice(0, 3)">
+          <div class="dashboard-exam-list">
+            <article class="dashboard-exam-row upcoming-exam" *ngFor="let exam of prelimsUpcomingExams()">
               <span class="exam-type-icon prelims-icon"><mat-icon>event</mat-icon></span>
-              <span class="dashboard-exam-copy"><strong>{{ exam.examTitle }}</strong><small>{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} · {{ exam.duration }} min</small></span>
-              <span class="dashboard-exam-result" *ngIf="exam.result"><strong>{{ exam.result.score }}/{{ exam.result.totalMarks }}</strong><small>{{ 'Submitted' | t }}</small></span>
-              <span class="dashboard-exam-state" *ngIf="!exam.result">{{ exam.window?.canTake ? ('Available' | t) : ('Upcoming' | t) }}</span>
+              <span class="dashboard-exam-copy">
+                <strong>{{ exam.examTitle }}</strong>
+                <small class="exam-schedule">{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} <span aria-hidden="true">·</span> {{ exam.duration }} min</small>
+                <small class="series-date-range"><mat-icon aria-hidden="true">date_range</mat-icon><span>{{ 'Series' | t }}: {{ exam.seriesName }}<ng-container *ngIf="exam.optionalSubject"> · {{ exam.optionalSubject }}</ng-container> · {{ exam.seriesStartDate | date:'dd MMM yyyy' }} – {{ exam.seriesEndDate | date:'dd MMM yyyy' }}</span></small>
+              </span>
+              <button
+                *ngIf="canStartSeriesExam(exam); else prelimsExamCountdown"
+                type="button"
+                class="dashboard-exam-state available exam-start-action"
+                (click)="startSeriesExam(exam)">
+                <mat-icon aria-hidden="true">play_arrow</mat-icon>{{ 'Start Exam' | t }}
+              </button>
+              <ng-template #prelimsExamCountdown>
+                <span *ngIf="examStatus(exam) === 'Upcoming'; else prelimsExamClosed" class="dashboard-exam-state upcoming exam-countdown"><mat-icon aria-hidden="true">timer</mat-icon><span>{{ examCountdown(exam) }}</span></span>
+                <ng-template #prelimsExamClosed><span class="dashboard-exam-state closed">{{ 'Window closed' | t }}</span></ng-template>
+              </ng-template>
             </article>
           </div>
-          <ng-template #noPrelimsExams><p class="no-dashboard-exams">{{ 'No scheduled exams yet.' | t }}</p></ng-template>
           <div class="student-exam-actions">
             <a mat-stroked-button color="primary" routerLink="/prelims-test-series">{{ 'View All Tests' | t }}<mat-icon>arrow_forward</mat-icon></a>
             <a mat-button routerLink="/prelims-results">{{ 'View Results' | t }}<mat-icon>arrow_forward</mat-icon></a>
           </div>
         </mat-card-content>
       </mat-card>
-      <mat-card class="student-exam-card" *ngIf="currentUser()?.type === 'mains' || currentUser()?.type === 'combo'">
+      <mat-card class="student-exam-card" *ngIf="(currentUser()?.type === 'mains' || currentUser()?.type === 'combo') && mainsUpcomingExams().length">
         <mat-card-content>
           <div class="student-exam-heading"><div><span class="section-kicker mains-kicker">{{ 'MAINS' | t }}</span><h2>{{ 'Mains' | t }}</h2></div><mat-icon>edit_note</mat-icon></div>
           <p class="student-exam-summary">{{ mainsCompletedCount() }} {{ 'Completed Tests' | t }}</p>
-          <div class="dashboard-exam-list" *ngIf="mainsExams().length; else noMainsExams">
-            <article class="dashboard-exam-row" *ngFor="let exam of mainsExams().slice(0, 3)">
+          <div class="dashboard-exam-list">
+            <article class="dashboard-exam-row upcoming-exam" *ngFor="let exam of mainsUpcomingExams()">
               <span class="exam-type-icon mains-icon"><mat-icon>event</mat-icon></span>
-              <span class="dashboard-exam-copy"><strong>{{ exam.examTitle }}</strong><small>{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} · {{ exam.duration }} min</small></span>
-              <span class="dashboard-exam-result" *ngIf="exam.result"><strong>{{ exam.result.score }}/{{ exam.result.totalMarks }}</strong><small>{{ 'Submitted' | t }}</small></span>
-              <span class="dashboard-exam-state" *ngIf="!exam.result">{{ exam.window?.canTake ? ('Available' | t) : ('Upcoming' | t) }}</span>
+              <span class="dashboard-exam-copy">
+                <strong>{{ exam.examTitle }}</strong>
+                <small class="exam-schedule">{{ exam.startTime | date:'dd MMM yyyy, hh:mm a' }} <span aria-hidden="true">·</span> {{ exam.duration }} min</small>
+                <small class="series-date-range"><mat-icon aria-hidden="true">date_range</mat-icon><span>{{ 'Series' | t }}: {{ exam.seriesName }}<ng-container *ngIf="exam.optionalSubject"> · {{ exam.optionalSubject }}</ng-container> · {{ exam.seriesStartDate | date:'dd MMM yyyy' }} – {{ exam.seriesEndDate | date:'dd MMM yyyy' }}</span></small>
+              </span>
+              <button
+                *ngIf="canStartSeriesExam(exam); else mainsExamCountdown"
+                type="button"
+                class="dashboard-exam-state available exam-start-action"
+                (click)="startSeriesExam(exam)">
+                <mat-icon aria-hidden="true">play_arrow</mat-icon>{{ 'Start Exam' | t }}
+              </button>
+              <ng-template #mainsExamCountdown>
+                <span *ngIf="examStatus(exam) === 'Upcoming'; else mainsExamClosed" class="dashboard-exam-state upcoming exam-countdown"><mat-icon aria-hidden="true">timer</mat-icon><span>{{ examCountdown(exam) }}</span></span>
+                <ng-template #mainsExamClosed><span class="dashboard-exam-state closed">{{ 'Window closed' | t }}</span></ng-template>
+              </ng-template>
             </article>
           </div>
-          <ng-template #noMainsExams><p class="no-dashboard-exams">{{ 'No scheduled exams yet.' | t }}</p></ng-template>
           <div class="student-exam-actions">
             <a mat-stroked-button color="primary" routerLink="/mains-test-series">{{ 'View All Tests' | t }}<mat-icon>arrow_forward</mat-icon></a>
-            <a mat-button routerLink="/mains-results">{{ 'View Results' | t }}<mat-icon>arrow_forward</mat-icon></a>
+            <a mat-button routerLink="/mains-mentorship-results">{{ 'View Results' | t }}<mat-icon>arrow_forward</mat-icon></a>
+          </div>
+        </mat-card-content>
+      </mat-card>
+      <mat-card class="student-exam-card retry-exam-card" *ngIf="interruptedTests().length">
+        <mat-card-content>
+          <div class="student-exam-heading">
+            <div><span class="section-kicker retry-kicker">{{ 'CONTINUE' | t }}</span><h2>{{ 'Resume Test' | t }}</h2></div>
+            <mat-icon>restart_alt</mat-icon>
+          </div>
+          <p class="student-exam-summary">{{ 'Your unsent answers are saved. Continue before the test window closes.' | t }}</p>
+          <div class="dashboard-exam-list">
+            <article class="dashboard-exam-row retry-exam-row" *ngFor="let test of interruptedTests()">
+              <span class="exam-type-icon" [ngClass]="test.stage === 'mains' ? 'mains-icon' : 'prelims-icon'"><mat-icon>assignment</mat-icon></span>
+              <span class="dashboard-exam-copy">
+                <strong>{{ test.title }}</strong>
+                <small class="exam-schedule">{{ test.stage === 'mains' ? ('MAINS' | t) : ('PRELIMS' | t) }}<ng-container *ngIf="test.optionalSubject"> · {{ test.optionalSubject }}</ng-container> · {{ test.startTime | date:'dd MMM yyyy, hh:mm a' }}</small>
+                <small class="series-date-range" *ngIf="test.isSeries">{{ 'Test Series' | t }}</small>
+              </span>
+              <button type="button" class="dashboard-exam-state available exam-start-action" (click)="resumeInterruptedTest(test)">
+                <mat-icon aria-hidden="true">play_arrow</mat-icon>{{ 'Re-attempt' | t }}
+              </button>
+            </article>
           </div>
         </mat-card-content>
       </mat-card>
@@ -76,12 +123,12 @@
           <span><strong>{{ 'Prelims Resources' | t }}</strong><small>{{ 'Open notes and learning material' | t }}</small></span>
           <mat-icon class="shortcut-arrow">arrow_forward</mat-icon>
         </a>
-        <a class="shortcut-card" *ngIf="currentUser()?.type === 'mains' || currentUser()?.type === 'combo'" routerLink="/mains-materials">
+        <a class="shortcut-card" *ngIf="currentUser()?.type === 'mains' || currentUser()?.type === 'combo'" routerLink="/mains-mentorship-study-materials">
           <span class="shortcut-icon resources-icon"><mat-icon>menu_book</mat-icon></span>
           <span><strong>{{ 'Mains Study Materials' | t }}</strong><small>{{ 'Open mains notes and learning material' | t }}</small></span>
           <mat-icon class="shortcut-arrow">arrow_forward</mat-icon>
         </a>
-        <a class="shortcut-card" [routerLink]="currentUser()?.type === 'mains' ? '/mains-session' : '/pre-session'">
+        <a class="shortcut-card" [routerLink]="currentUser()?.type === 'mains' ? '/mains-mentorship-sessions' : '/pre-session'">
           <span class="shortcut-icon session-icon"><mat-icon>video_camera_front</mat-icon></span>
           <span><strong>{{ 'Live Sessions' | t }}</strong><small>{{ 'Join classes and scheduled sessions' | t }}</small></span>
           <mat-icon class="shortcut-arrow">arrow_forward</mat-icon>
@@ -89,22 +136,37 @@
       </div>
     </section>
     <section class="upcoming-tests-panel" *ngIf="liveTests().length">
-      <div class="section-heading"><div><span class="section-kicker">{{ 'LIVE' | t }}</span><h2>{{ 'Live Tests' | t }}</h2></div><a routerLink="/live-test">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
+      <div class="section-heading"><div><span class="section-kicker">{{ 'LIVE' | t }}</span><h2>{{ 'Live Tests' | t }}</h2></div><a routerLink="/mentorship-live-test">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
       <div class="upcoming-test-list">
         <article *ngFor="let test of liveTests()">
           <div class="upcoming-icon"><mat-icon>videocam</mat-icon></div>
           <div class="upcoming-copy">
             <h3>{{ test.title }}</h3>
-            <p>{{ isLiveTestActive(test) ? ('Time remaining' | t) : ('Starts in' | t) }}: {{ liveTestCountdown(test) }}</p>
+            <p class="live-test-countdown"><span *ngIf="isLiveTestActive(test)">{{ 'Time remaining' | t }}: </span>{{ liveTestCountdown(test) }}</p>
           </div>
-          <a *ngIf="isLiveTestActive(test)" mat-raised-button color="primary" routerLink="/live-test">{{ 'Start' | t }}</a>
-          <span *ngIf="!isLiveTestActive(test)" class="upcoming-duration">{{ liveTestCountdown(test) }}</span>
+          <a *ngIf="isLiveTestActive(test)" mat-raised-button color="primary" routerLink="/mentorship-live-test">{{ 'Start' | t }}</a>
         </article>
       </div>
     </section>
     <section class="upcoming-tests-panel" *ngIf="upcomingTests().length">
-      <div class="section-heading"><div><span class="section-kicker">{{ 'NEXT UP' | t }}</span><h2>{{ 'Upcoming Tests' | t }}</h2></div><a routerLink="/prelims-tests">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
-      <div class="upcoming-test-list"><article *ngFor="let test of upcomingTests()"><div class="upcoming-icon"><mat-icon>quiz</mat-icon></div><div class="upcoming-copy"><h3>{{ test.title }}</h3><p>{{ test.startTime | date:'dd MMM yyyy, hh:mm a' }}</p></div><span class="upcoming-duration">{{ test.duration }} min</span></article></div>
+      <div class="section-heading"><div><span class="section-kicker">{{ 'NEXT UP' | t }}</span><h2>{{ 'Upcoming Tests' | t }}</h2></div><a routerLink="/test-center">{{ 'View all' | t }} <mat-icon>arrow_forward</mat-icon></a></div>
+      <div class="upcoming-test-list">
+        <article *ngFor="let test of upcomingTests()">
+          <div class="upcoming-icon"><mat-icon>quiz</mat-icon></div>
+          <div class="upcoming-copy">
+            <h3>{{ test.title }}</h3>
+            <p>{{ test.startTime | date:'dd MMM yyyy, hh:mm a' }}</p>
+            <small class="upcoming-duration">{{ 'Duration' | t }}: {{ test.duration }} min</small>
+          </div>
+          <span class="upcoming-meta">
+            <strong class="upcoming-test-countdown" *ngIf="!canStartUpcomingTest(test)">{{ examCountdown(test) }}</strong>
+            <a
+              *ngIf="canStartUpcomingTest(test)"
+              class="upcoming-start-action"
+              [routerLink]="['/take-test', test._id]">{{ 'Start Test' | t }}</a>
+          </span>
+        </article>
+      </div>
     </section>
     <section class="recent-results" *ngIf="recentResults().length">
       <div class="results-heading">
@@ -157,7 +219,7 @@
         <ng-container *ngFor="let plan of plans()">
           <mat-card class="plan-card" [class.featured]="plan.id === 'combo'">
             <mat-card-header><div class="plan-badge" *ngIf="plan.badge">{{ plan.badge | t:plan.badgeHindi }}</div><mat-card-title>{{ plan.name | t:plan.nameHindi }}</mat-card-title><mat-card-subtitle>{{ plan.subtitle | t:plan.subtitleHindi }}</mat-card-subtitle></mat-card-header>
-            <mat-card-content><div class="plan-price"><span class="price">₹{{ plan.totalAmount | number:'1.0-0' }}</span><span>{{ plan.duration | t:plan.durationHindi }}</span></div><ul class="plan-features"><li *ngFor="let feature of plan.features; let i = index"><mat-icon>check</mat-icon>{{ feature | t:plan.featuresHindi?.[i] }}</li></ul></mat-card-content>
+            <mat-card-content><div class="plan-price"><div class="price-label"><mat-icon>payments</mat-icon><span>{{ 'Plan Price' | t }}</span></div><div class="price-main"><span class="currency">₹</span><span class="price">{{ plan.totalAmount | number:'1.0-0' }}</span></div><span class="price-duration">{{ plan.duration | t:plan.durationHindi }}</span></div><ul class="plan-features"><li *ngFor="let feature of plan.features; let i = index"><mat-icon>check</mat-icon>{{ feature | t:plan.featuresHindi?.[i] }}</li></ul></mat-card-content>
             <mat-card-actions><button mat-raised-button color="primary" (click)="openPaymentDialog(plan.id)">{{ (currentUser()?.type === 'fresh' ? 'Choose plan' : 'Upgrade Plan') | t }}</button></mat-card-actions>
           </mat-card>
         </ng-container>

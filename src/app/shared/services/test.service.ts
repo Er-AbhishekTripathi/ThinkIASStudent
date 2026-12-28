@@ -24,11 +24,21 @@ export interface Test {
   description: string;
   startTime: string;
   duration: number;
+  introPage?: string;
+  introPageHi?: string;
+  introFontSize?: number;
   questions: Question[];
   endTime?: string;
   isActive?: boolean;
   totalQuestions?: number;
   totalMarks?: number;
+  submitted?: boolean;
+  reopenUntil?: string;
+  reopened?: boolean;
+  canTake?: boolean;
+  subject?: string;
+  optionalSubject?: string;
+  paper?: string;
 }
 
 // export interface Question {
@@ -63,6 +73,10 @@ export interface TestResult {
     startTime: string;
     duration: number;
     totalMarks?: number;
+    paper?: string;
+    subject?: string;
+    optionalSubject?: string;
+    qbankKind?: string;
   };
   score: number;
   totalMarks: number;
@@ -149,6 +163,9 @@ export interface DetailedResult {
     description: string;
     startTime: string;
     duration: number;
+    introPage?: string;
+    introPageHi?: string;
+    introFontSize?: number;
     marksPerQuestion: number;
     negativeMarks: number;
     questionUids: string[];
@@ -228,6 +245,20 @@ export class TestService {
   // Student methods
   getUpcomingTests(): Observable<Test[]> {
     return this.http.get<Test[]>(`${this.apiUrl}/tests`);
+  }
+
+  getMainsTests(optionalSubject?: string, includeOptionalSubjects = false, paper?: string): Observable<Test[]> {
+    const subject = optionalSubject?.trim();
+    const paperName = paper?.trim();
+    const params: Record<string, string> = subject
+      ? { kind: 'mains', optionalSubject: subject }
+      : { kind: 'mains' };
+    if (includeOptionalSubjects) params['includeOptionalSubjects'] = 'true';
+    if (paperName) params['paper'] = paperName;
+
+    return this.http.get<Test[]>(`${this.apiUrl}/tests`, {
+      params
+    });
   }
 
   getTestById(id: string): Observable<Test> {

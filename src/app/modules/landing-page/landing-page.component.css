@@ -1127,6 +1127,7 @@ section {
 .testimonial-author {
   text-align: right;
   margin-top: 2rem;
+  margin-bottom: 12px;
 }
 
 .testimonial-author h4 {

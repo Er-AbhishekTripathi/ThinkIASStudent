@@ -17,13 +17,16 @@ export class MeetingComponent implements OnInit {
   loading = false;
   infoMessage = '';
   errorMessage = '';
-  audience: 'pre' | 'mains' = 'pre';
+  audience: 'pre' | 'mains' | 'essay' | 'qualifying' | 'optional' = 'pre';
   
   constructor(private meetingService: MeetingService, private route: ActivatedRoute) {}
   
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.audience = data['audience'] === 'mains' ? 'mains' : 'pre';
+      const audience = data['audience'];
+      this.audience = audience === 'mains' || audience === 'essay' || audience === 'qualifying' || audience === 'optional'
+        ? audience
+        : 'pre';
       this.loadMeetings();
     });
   }
