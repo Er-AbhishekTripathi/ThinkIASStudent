@@ -745,7 +745,8 @@ export class LiveTestComponent implements OnInit, OnDestroy {
       this.planFilter = data['plan'] === 'pre' ? 'pre' : 'mains';
     });
     this.route.queryParamMap.subscribe(params => {
-      this.paperFilter = params.get('paper')?.trim() || this.route.snapshot.data['paper'] || 'Mains';
+      const fromData = typeof this.route.snapshot.data['paper'] === 'string' ? this.route.snapshot.data['paper'] : '';
+      this.paperFilter = params.get('paper')?.trim() || fromData || (this.planFilter === 'pre' ? 'Prelims' : 'Mains');
       this.optionalSubjectFilter = params.get('optionalSubject')?.trim() || '';
       this.loadAvailableTests();
       this.loadMyParticipations();
