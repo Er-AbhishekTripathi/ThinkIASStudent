@@ -441,7 +441,7 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
 
   loadMySubmissions() {
     this.isLoadingSubmissions = true;
-    this.answerWritingService.getMySubmissions(this.isHindiMode ? 'hi' : 'en', this.category).subscribe({
+    this.answerWritingService.getMySubmissions(this.isHindiMode ? 'hi' : 'en').subscribe({
       next: (res) => {
         if (res.success) this.mySubmissions.set(res.data);
         this.isLoadingSubmissions = false;
