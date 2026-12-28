@@ -348,7 +348,7 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
-  category: 'mains' | 'essay' = 'mains';
+  category: 'mains' | 'essay' | 'qualifying' | 'optional' = 'mains';
 
   availableExercises = signal<AnswerWriting[]>([]);
   mySubmissions = signal<any[]>([]);
@@ -368,15 +368,19 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
     private destroy$ = new Subject<void>();
 
   ngOnInit() {
-      this.isHindiMode = localStorage.getItem('preferredLanguage') === 'hi';
-      combineLatest([this.route.data, this.route.queryParamMap])
-        .pipe(takeUntil(this.destroy$))
-        .subscribe(([data, queryParams]) => {
-          this.category = queryParams.get('paper')?.trim().toLowerCase() === 'essay' || data['category'] === 'essay'
-            ? 'essay'
+    this.isHindiMode = localStorage.getItem('preferredLanguage') === 'hi';
+    combineLatest([this.route.data, this.route.queryParamMap])
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(([data, queryParams]) => {
+        const fromQuery = queryParams.get('paper')?.trim().toLowerCase();
+        const fromData = data['category'];
+        this.category = fromQuery === 'essay' || fromData === 'essay'
+          ? 'essay'
+          : fromData === 'qualifying' || fromData === 'optional'
+            ? fromData
             : 'mains';
-          this.loadAvailableExercises();
-    });
+        this.loadAvailableExercises();
+      });
     this.loadMySubmissions();
     window.addEventListener('preferredLanguageChanged', this.handleLanguageChange);
   }
@@ -437,7 +441,7 @@ export class StudentAnswerWritingComponent implements OnInit, OnDestroy {
 
   loadMySubmissions() {
     this.isLoadingSubmissions = true;
-    this.answerWritingService.getMySubmissions(this.isHindiMode ? 'hi' : 'en').subscribe({
+    this.answerWritingService.getMySubmissions(this.isHindiMode ? 'hi' : 'en', this.category).subscribe({
       next: (res) => {
         if (res.success) this.mySubmissions.set(res.data);
         this.isLoadingSubmissions = false;

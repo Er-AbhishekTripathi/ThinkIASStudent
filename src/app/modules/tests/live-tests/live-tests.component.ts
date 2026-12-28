@@ -226,6 +226,13 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
     return this.paperFilter.trim().toLocaleLowerCase() === 'essay';
   }
 
+  get testsPageTitle(): string {
+    const paper = this.paperFilter.trim();
+    if (paper) return `${paper} Tests`;
+    if (this.optionalSubjectFilter) return this.optionalSubjectFilter;
+    return this.testKind === 'mains' ? 'Mains Tests' : 'Prelims Tests';
+  }
+
   testSubjectLabel(test: any): string {
     return test?.optionalSubject?.trim()
       || test?.subject?.trim()

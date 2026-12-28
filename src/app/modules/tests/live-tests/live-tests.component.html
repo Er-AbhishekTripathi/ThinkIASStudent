@@ -3,7 +3,7 @@
   <div class="header" [class.student-header]="!isAdmin">
     <div class="header-copy">
       <span *ngIf="!isAdmin" class="page-eyebrow">{{ testKind === 'mains' ? 'MAINS PREPARATION' : 'PRELIMS PREPARATION' }}</span>
-      <h1>{{ isAdmin ? 'Manage Tests' : (paperFilter || optionalSubjectFilter || (testKind === 'mains' ? 'Mains Tests' : 'Prelims Tests')) }}</h1>
+      <h1>{{ isAdmin ? 'Manage Tests' : testsPageTitle }}</h1>
       <p *ngIf="!isAdmin && paperFilter">Only {{ paperFilter }} tests are listed here.</p>
       <p *ngIf="!isAdmin && optionalSubjectFilter && !paperFilter">Optional Mentorship Course · {{ optionalSubjectFilter }} Main Test</p>
       <p *ngIf="!isAdmin && !optionalSubjectFilter && !paperFilter">Attempt scheduled tests, track availability and review your progress.</p>
