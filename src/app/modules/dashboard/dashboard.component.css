@@ -21,10 +21,10 @@
 
 .dashboard-eyebrow,
 .section-kicker {
-  color: #b5e5c7;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .15em;
+color: #009b63;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: .15em;
 }
 
 .dashboard-hero h1 { margin: 8px 0 6px; font-size: clamp(26px, 3vw, 38px); line-height: 1.1; }
@@ -46,7 +46,11 @@
 .quick-stat-arrow { width: 18px; height: 18px; margin-left: auto; color: #8da09c; font-size: 18px; }
 
 .stats-grid { gap: 18px; margin-bottom: 28px; }
-.stats-grid mat-card, .results-grid mat-card, .plan-card { border: 1px solid #e0e8ee; border-radius: 14px; box-shadow: 0 7px 22px rgba(16,42,67,.06); }
+.stats-grid mat-card, .results-grid mat-card, .plan-card {
+   border: 2px solid #198754; 
+   border-radius: 14px; 
+   box-shadow: 0 7px 22px #9b9b9b; 
+  }
 .stats-grid mat-card:hover, .results-grid mat-card:hover, .plan-card:hover { border-color: #9bd2b3; box-shadow: 0 13px 28px rgba(25,135,84,.12); }
 .student-exam-card { min-width: 0; }
 .student-exam-card mat-card-content { height: 100%; }
@@ -342,13 +346,13 @@
 .dashboard-container {
   width: 100%;
   max-width: none;
-  padding: 12px clamp(12px, 1.5vw, 20px) 32px;
+  padding: 10px;
   background: #f6f8fb;
 }
 
 .dashboard-hero {
   min-height: 190px;
-  padding: 32px clamp(24px, 4vw, 48px);
+  /* padding: 32px clamp(24px, 4vw, 48px); */
   border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 20px;
   background: linear-gradient(118deg, #102a43 0%, #1d5374 58%, #198754 100%);
@@ -372,11 +376,12 @@
 }
 
 .quick-stat-link {
-  min-height: 92px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(16, 42, 67, .07);
+    min-height: 92px;
+    padding: 18px 20px;
+    border: 2px solid #0d74f0;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 8px 24px #2a63929e;
 }
 
 .quick-stat-link > mat-icon:first-child {
@@ -401,9 +406,10 @@
 }
 
 .shortcut-card {
-  min-height: 96px;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(19, 59, 59, .06);
+min-height: 96px;
+    border: 2px solid #0062c5fc;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px #19748791;
 }
 
 .upcoming-tests-panel,

@@ -7,7 +7,7 @@
 .student-answer-writing {
   min-height: 100vh;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
+  padding: 10px;
 }
 
 /* Language Toggle */
@@ -983,8 +983,8 @@
 /* Student workspace refresh */
 .student-answer-writing {
   max-width: 1240px;
-  margin: 24px auto 72px;
-  padding: 28px;
+  /* margin: 24px auto 72px;
+  padding: 28px; */
   background: #f6f8fb;
   color: #102a43;
 }
