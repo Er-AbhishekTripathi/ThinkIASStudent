@@ -100,8 +100,9 @@ export class AnswerWritingService {
   //   return this.http.post(`${this.apiUrl}/answer-writing/${id}/submit`, { answers });
   // }
 
-  getMySubmissions(lang: string = 'en'): Observable<any> {
-    return this.http.get(`${this.apiUrl}/answer-writing/my-submissions?lang=${lang}`);
+  getMySubmissions(lang: string = 'en', category?: 'mains' | 'essay' | 'qualifying' | 'optional'): Observable<any> {
+    const categoryParam = category ? `&category=${category}` : '';
+    return this.http.get(`${this.apiUrl}/answer-writing/my-submissions?lang=${lang}${categoryParam}`);
   }
 
   // In answer-writing.service.ts
