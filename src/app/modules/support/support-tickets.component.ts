@@ -123,7 +123,7 @@ import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 </section>`,
   styles: [`
     :host{display:block;background:#f4f6f9;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-    .wrap{max-width:1200px;margin:0 auto;padding:24px}
+    .wrap{max-width:1200px;margin:0 auto;padding:10px}
     .page-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;background:linear-gradient(135deg,#102a43,#1d5374);color:#fff;padding:28px 32px;border-radius:18px;box-shadow:0 8px 24px rgba(16,42,67,.18);flex-wrap:wrap}
     .eyebrow{letter-spacing:.14em;font-size:11px;font-weight:600;opacity:.75}
     .header-left h1{margin:8px 0 4px;font-size:26px}

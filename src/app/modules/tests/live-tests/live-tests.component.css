@@ -3,7 +3,7 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: clamp(16px, 2vw, 28px);
+  padding: 10px 10px;
   color: #173b3b;
 }
 

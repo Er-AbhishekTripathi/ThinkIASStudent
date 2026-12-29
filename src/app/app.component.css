@@ -735,7 +735,7 @@
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
-  padding: clamp(12px, 1.5vw, 20px);
+  /* padding: clamp(12px, 1.5vw, 20px); */
   min-height: 0;
 }
 
