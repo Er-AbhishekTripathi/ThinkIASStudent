@@ -79,7 +79,11 @@
         </mat-card-header>
 
         <mat-card-content>
-          <div class="question-text" [innerHTML]="currentQuestion().question[selectedLanguage]"></div>
+          <div class="question-prompt">
+            <div class="question-text" [innerHTML]="currentQuestion().question[selectedLanguage]"></div>
+            <math-field class="question-formula" *ngIf="currentQuestion()?.contentType === 'math' && currentQuestion()?.formulaLatex"
+                        read-only [value]="currentQuestion()?.formulaLatex"></math-field>
+          </div>
           
           <div class="question-instructions" *ngIf="test().instructions">
             <mat-icon>info</mat-icon>
@@ -90,7 +94,11 @@
             <mat-radio-button *ngFor="let option of currentQuestion().options; let j = index" [value]="j"
               class="option-button" [disabled]="isTestSubmitted">
               <span class="option-letter">{{ ['A', 'B', 'C', 'D'][j] }}</span>
-              <div [innerHTML]="getOptionText(option)"></div>
+              <div class="option-content">
+                <div [innerHTML]="getOptionText(option)"></div>
+                <math-field class="option-formula" *ngIf="currentQuestion()?.contentType === 'math' && getOptionFormula(option)"
+                            read-only [value]="getOptionFormula(option)"></math-field>
+              </div>
             </mat-radio-button>
           </mat-radio-group>
         </mat-card-content>

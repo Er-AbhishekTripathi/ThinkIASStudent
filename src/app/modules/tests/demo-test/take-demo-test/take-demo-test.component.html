@@ -61,7 +61,9 @@
             <mat-radio-button *ngFor="let option of currentQuestion().options; let j = index" [value]="j"
               class="option-button" [disabled]="isTestSubmitted">
               <span class="option-letter">{{ ['A', 'B', 'C', 'D'][j] }}</span>
-              <div [innerHTML]="option[selectedLanguage]"></div>
+              <div class="option-content">
+                <div [innerHTML]="option[selectedLanguage]"></div>
+              </div>
             </mat-radio-button>
           </mat-radio-group>
         </mat-card-content>

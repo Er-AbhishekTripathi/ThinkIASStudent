@@ -1,5 +1,7 @@
-import { Component, inject, signal, OnInit, OnDestroy, AfterViewInit, computed, HostListener, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, AfterViewInit, computed, HostListener, ChangeDetectorRef, ElementRef, ViewChild, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MathfieldElement } from 'mathlive';
+import 'mathlive';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, FormArray, FormControl, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -19,9 +21,12 @@ import { ProctoringService } from '../../../shared/services/proctoring.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { LanguageService } from '../../../shared/i18n/language.service';
 
+MathfieldElement.fontsDirectory = '/assets/mathlive/fonts';
+
 @Component({
   selector: 'app-take-test',
   standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [
     TranslatePipe,
     FormsModule,
@@ -726,7 +731,16 @@ export class TakeTestComponent implements OnInit, OnDestroy, AfterViewInit {
           optionData['hindi'], optionData['hi'], optionText
         ];
 
-    return candidates.find((text): text is string => typeof text === 'string' && text.trim().length > 0) ?? '';
+    const text = candidates.find((candidate): candidate is string =>
+      typeof candidate === 'string' && candidate.trim().length > 0
+    ) ?? '';
+    return this.getOptionFormula(option) && /^Option [1-4]$/.test(text) ? '' : text;
+  }
+
+  getOptionFormula(option: unknown): string {
+    if (!option || typeof option !== 'object') return '';
+    const formula = (option as Record<string, unknown>)['formulaLatex'];
+    return typeof formula === 'string' ? formula : '';
   }
 
   // Submission Methods

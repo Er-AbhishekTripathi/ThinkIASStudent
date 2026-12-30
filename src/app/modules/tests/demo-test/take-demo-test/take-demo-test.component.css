@@ -2085,3 +2085,125 @@
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
 }
 
+.options-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+
+.option-button {
+  display: block !important;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 54px;
+  padding: 8px 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.option-button:hover,
+.option-button:focus-within {
+  border-color: #93c5fd;
+  background: #f8fbff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+}
+
+.option-button.mat-mdc-radio-checked {
+  border-color: var(--accent-color);
+  background: #eff6ff;
+  box-shadow: 0 0 0 1px var(--accent-color);
+}
+
+.option-button ::ng-deep .mat-internal-form-field {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+}
+
+.option-button ::ng-deep .mdc-radio {
+  flex: 0 0 auto;
+}
+
+.option-button ::ng-deep .mdc-label {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  color: var(--primary-color);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.option-button ::ng-deep .mdc-radio__outer-circle {
+  border-color: #94a3b8;
+}
+
+.option-button.mat-mdc-radio-checked ::ng-deep .mdc-radio__outer-circle,
+.option-button.mat-mdc-radio-checked ::ng-deep .mdc-radio__inner-circle {
+  border-color: var(--accent-color);
+}
+
+.option-letter {
+  display: inline-flex;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.option-button.mat-mdc-radio-checked .option-letter {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: #fff;
+}
+
+.option-content {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  line-height: inherit;
+  max-height: none;
+  overflow: visible;
+}
+
+.option-content > div {
+  min-width: 0;
+  width: auto;
+}
+
+.option-content ::ng-deep img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 720px) {
+  .options-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

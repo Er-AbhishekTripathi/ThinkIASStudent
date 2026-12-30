@@ -1,7 +1,7 @@
 import { TakeTestComponent } from './take-test.component';
 
 describe('TakeTestComponent option text', () => {
-  const component: Pick<TakeTestComponent, 'getOptionText' | 'selectedLanguage'> =
+  const component: Pick<TakeTestComponent, 'getOptionText' | 'getOptionFormula' | 'selectedLanguage'> =
     Object.create(TakeTestComponent.prototype);
 
   it('uses the Hindi value from a Question Bank option', () => {
@@ -21,5 +21,22 @@ describe('TakeTestComponent option text', () => {
       english: 'English option',
       hindi: 'हिंदी विकल्प'
     })).toBe('हिंदी विकल्प');
+  });
+
+  it('returns a math option formula for MathLive rendering', () => {
+    expect(component.getOptionFormula({ formulaLatex: 'x^2' })).toBe('x^2');
+  });
+
+  it('ignores options without a LaTeX formula', () => {
+    expect(component.getOptionFormula({ english: 'plain text' })).toBe('');
+  });
+
+  it('hides the API fallback label when a formula-only option is used', () => {
+    component.selectedLanguage = 'english';
+
+    expect(component.getOptionText({
+      english: 'Option 1',
+      formulaLatex: 'x^2'
+    })).toBe('');
   });
 });
