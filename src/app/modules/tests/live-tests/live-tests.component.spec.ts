@@ -60,6 +60,95 @@ describe('LiveTestsComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows the admin introduction and matching booklet instructions in both languages', () => {
+    const test = {
+      introPage: '<p>English introduction</p>',
+      introPageHi: '<p>हिंदी परिचय</p>',
+      questionPaperInstructions: {
+        en: { heading: 'INSTRUCTIONS', items: [{ label: '1', text: 'English instruction' }] },
+        hi: { heading: 'अनुदेश', items: [{ label: '1', text: 'हिंदी निर्देश' }] }
+      }
+    };
+
+    component.rulesLanguage = 'english';
+    expect(component.getIntroContent(test)).toBe(test.introPage);
+    expect(component.getQuestionPaperInstructions(test)?.items[0].text).toBe('English instruction');
+
+    component.rulesLanguage = 'hindi';
+    expect(component.getIntroContent(test)).toBe(test.introPageHi);
+    expect(component.getQuestionPaperInstructions(test)?.items[0].text).toBe('हिंदी निर्देश');
+  });
+
+  it('fills the question-count placeholder and avoids repeating copied instructions', () => {
+    const test = {
+      introPage: '<p>This booklet contains {{questionCount}} questions.</p>',
+      questionUids: ['q1', 'q2', 'q3']
+    };
+    const instructions = {
+      heading: 'INSTRUCTIONS',
+      html: '<p>This booklet contains 3 questions.</p>',
+      items: []
+    };
+
+    component.rulesLanguage = 'english';
+    expect(component.getIntroContent(test)).toBe(instructions.html);
+    expect(component.isQuestionPaperInstructionsAlreadyIncluded(test, instructions)).toBeTrue();
+  });
+
+  it('generates a Hindi paper from translated questions instead of opening the English PDF', () => {
+    const previousLanguage = localStorage.getItem('preferredLanguage');
+    localStorage.setItem('preferredLanguage', 'hi');
+    const test = {
+      _id: 'translated-test',
+      canTake: true,
+      endTime: new Date(Date.now() + 60_000).toISOString(),
+      questionPaperPDF: 'https://example.com/english.pdf',
+      questions: [{ questionTextHi: 'हिंदी प्रश्न' }]
+    };
+    const downloadPdf = spyOn(component, 'downloadPdf');
+    const open = spyOn(window, 'open');
+
+    try {
+      component.downloadQuestionPaper(test);
+
+      expect(downloadPdf).toHaveBeenCalledWith('translated-test', 'hi');
+      expect(open).not.toHaveBeenCalled();
+    } finally {
+      if (previousLanguage === null) {
+        localStorage.removeItem('preferredLanguage');
+      } else {
+        localStorage.setItem('preferredLanguage', previousLanguage);
+      }
+    }
+  });
+
+  it('uses the uploaded English PDF when Hindi questions are not available', () => {
+    const previousLanguage = localStorage.getItem('preferredLanguage');
+    localStorage.setItem('preferredLanguage', 'hi');
+    const test = {
+      _id: 'english-only-test',
+      canTake: true,
+      endTime: new Date(Date.now() + 60_000).toISOString(),
+      questionPaperPDF: 'https://example.com/english.pdf',
+      questions: [{ questionTextHi: '' }]
+    };
+    const downloadPdf = spyOn(component, 'downloadPdf');
+    const open = spyOn(window, 'open');
+
+    try {
+      component.downloadQuestionPaper(test);
+
+      expect(open).toHaveBeenCalledWith(test.questionPaperPDF, '_blank');
+      expect(downloadPdf).not.toHaveBeenCalled();
+    } finally {
+      if (previousLanguage === null) {
+        localStorage.removeItem('preferredLanguage');
+      } else {
+        localStorage.setItem('preferredLanguage', previousLanguage);
+      }
+    }
+  });
+
   it('does not return expired exams from search results', () => {
     component.tests.set([
       { title: 'Closed test', description: '', endTime: new Date(Date.now() - 1000).toISOString() },

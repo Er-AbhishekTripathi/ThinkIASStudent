@@ -209,9 +209,25 @@
       </button>
     </header>
     <div class="introduction-modal-content">
-      <div *ngIf="getIntroContent(introductionTest); else noIntroduction" class="introduction-copy"
-        [style.fontSize.px]="introductionTest?.introFontSize || 18"
-        [innerHTML]="getIntroContent(introductionTest)"></div>
+      <div *ngIf="getIntroContent(introductionTest) || getQuestionPaperInstructions(introductionTest)?.html || getQuestionPaperInstructions(introductionTest)?.items?.length; else noIntroduction" class="introduction-copy"
+        [style.fontSize.px]="introductionTest?.introFontSize || 18">
+        <app-rich-view *ngIf="getIntroContent(introductionTest) as introContent" [html]="introContent"></app-rich-view>
+        <section *ngIf="getQuestionPaperInstructions(introductionTest) as paperInstructions"
+          class="question-paper-instructions">
+          <h3>{{ paperInstructions.heading }}</h3>
+          <ng-container *ngIf="paperInstructions.html; else legacyInstructions">
+            <app-rich-view *ngIf="!isQuestionPaperInstructionsAlreadyIncluded(introductionTest, paperInstructions)"
+              [html]="paperInstructions.html"></app-rich-view>
+          </ng-container>
+          <ng-template #legacyInstructions>
+            <p *ngFor="let instruction of paperInstructions.items">
+              <strong>{{ formatInstructionLabel(instruction.label) }}</strong>
+              {{ instruction.text }}
+            </p>
+            <p *ngIf="paperInstructions.note">{{ paperInstructions.note }}</p>
+          </ng-template>
+        </section>
+      </div>
       <ng-template #noIntroduction>
         <div class="empty-introduction">
           <mat-icon>description</mat-icon>
@@ -365,8 +381,9 @@
 
       <!-- Intro Page Content -->
       <div *ngIf="showIntroPage" class="intro-page-content">
-        <div class="intro-page-scrollable" [style.fontSize.px]="selectedTest?.introFontSize || 18"
-          [innerHTML]="getIntroContent(selectedTest) || 'No instructions available.'"></div>
+        <div class="intro-page-scrollable" [style.fontSize.px]="selectedTest?.introFontSize || 18">
+          <app-rich-view [html]="getIntroContent(selectedTest) || 'No instructions available.'"></app-rich-view>
+        </div>
       </div>
     </div>
 

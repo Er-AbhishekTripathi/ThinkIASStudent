@@ -62,9 +62,9 @@
           <span>{{ item.startDate | date:'dd MMM yyyy' }} – {{ item.endDate | date:'dd MMM yyyy' }}</span>
         </div>
 
-        <details *ngIf="item.intro">
+        <details *ngIf="item.intro || item.introHi">
           <summary>{{ 'Introduction' | t }} <mat-icon>expand_more</mat-icon></summary>
-          <p>{{ item.intro | t:item.introHi }}</p>
+          <app-rich-view [html]="seriesIntroduction(item)"></app-rich-view>
         </details>
 
         <ul class="series-schedule">

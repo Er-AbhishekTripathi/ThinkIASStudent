@@ -43,11 +43,14 @@
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",
               "node_modules/aos/dist/aos.css",
                 "node_modules/swiper/swiper-bundle.min.css",
-  "src/styles.css"
+  "src/styles.css",
+  "src/app/rich-editor/rich-content.css"
             ],
             "scripts": [
               "node_modules/@popperjs/core/dist/umd/popper.min.js",
-  "node_modules/bootstrap/dist/js/bootstrap.min.js"
+              "node_modules/bootstrap/dist/js/bootstrap.min.js",
+              "node_modules/dompurify/dist/purify.min.js",
+              "src/app/rich-editor/rich-editor.js"
             ]
           },
           "configurations": {
