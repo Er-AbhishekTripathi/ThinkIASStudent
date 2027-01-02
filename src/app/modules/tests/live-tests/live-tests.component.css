@@ -398,6 +398,11 @@
 .introduction-modal-content { max-height: 58vh; overflow-y: auto; padding: 24px; color: #405f5a; line-height: 1.7; }
 .introduction-copy :first-child { margin-top: 0; }
 .introduction-copy :last-child { margin-bottom: 0; }
+.question-paper-instructions { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e5efeb; }
+.question-paper-instructions h3 { margin: 0 0 14px; color: #173b3b; }
+.question-paper-instructions p { margin: 0 0 12px; }
+.question-paper-instructions ol,
+.question-paper-instructions ul { margin: 0 0 12px; padding-inline-start: 24px; }
 .empty-introduction { display: grid; place-items: center; padding: 34px 16px; text-align: center; }
 .empty-introduction mat-icon { width: 42px; height: 42px; color: #86aaa2; font-size: 42px; }
 .empty-introduction h3 { margin: 12px 0 4px; color: #173b3b; }

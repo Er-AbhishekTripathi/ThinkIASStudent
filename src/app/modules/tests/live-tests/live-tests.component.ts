@@ -16,6 +16,7 @@ import { Subscription } from 'rxjs';
 
 import { AuthService } from '../../../shared/services/auth.service';
 import { TestService } from '../../../shared/services/test.service';
+import { RichViewComponent } from '../../../rich-editor/rich-view.component';
 import { CreateTestDialogComponent } from '../create-test-dialog/create-test-dialog.component';
 import { matchesPaperFilter } from '../../../shared/utils/paper-scope';
 
@@ -23,6 +24,13 @@ export function isTestExpired(test: any, now = Date.now()): boolean {
   const expiry = new Date(test?.reopenUntil || test?.endTime || '').getTime();
   return Number.isFinite(expiry) && expiry <= now;
 }
+
+type QuestionPaperInstructions = {
+  heading: string;
+  html?: string;
+  items: Array<{ label: string; text: string }>;
+  note?: string;
+};
 
 @Component({
   selector: 'app-live-tests',
@@ -38,7 +46,8 @@ export function isTestExpired(test: any, now = Date.now()): boolean {
     MatSnackBarModule,
     MatProgressSpinnerModule,
     MatMenuModule,
-    MatCheckboxModule
+    MatCheckboxModule,
+    RichViewComponent
   ],
   templateUrl: './live-tests.component.html',
   styleUrl: './live-tests.component.css'
@@ -271,8 +280,10 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
       return;
     }
     const hindi = localStorage.getItem('preferredLanguage') === 'hi';
+    const hasHindiQuestions = Array.isArray(test.questions)
+      && test.questions.some((question: any) => typeof question?.questionTextHi === 'string' && question.questionTextHi.trim());
     const url = hindi
-      ? (test.questionPaperPDFHi || test.questionPaperPDF)
+      ? (test.questionPaperPDFHi || (hasHindiQuestions ? '' : test.questionPaperPDF))
       : (test.questionPaperPDF || test.questionPaperPDFHi);
     if (url) {
       window.open(url, '_blank');
@@ -527,10 +538,39 @@ export class LiveTestsComponent implements OnInit, OnDestroy {
   }
 
   getIntroContent(test: any): string {
+    let content: string;
     if (this.rulesLanguage === 'hindi') {
-      return test?.introPageHi || test?.introPage || '';
+      content = test?.introPageHi || test?.introPage || '';
+    } else {
+      content = test?.introPage || test?.introPageHi || '';
     }
-    return test?.introPage || '';
+    const questionCount = Array.isArray(test?.questionUids)
+      ? test.questionUids.length
+      : Array.isArray(test?.questions)
+        ? test.questions.length
+        : 0;
+    return content.replace(/\{\{questionCount\}\}/g, String(questionCount));
+  }
+
+  getQuestionPaperInstructions(test: any): QuestionPaperInstructions | null {
+    const language = this.rulesLanguage === 'hindi' ? 'hi' : 'en';
+    return test?.questionPaperInstructions?.[language] || null;
+  }
+
+  isQuestionPaperInstructionsAlreadyIncluded(test: any, instructions: QuestionPaperInstructions): boolean {
+    const introduction = this.getHtmlText(this.getIntroContent(test));
+    const paperInstructions = this.getHtmlText(String(instructions.html || ''));
+    return !!introduction && !!paperInstructions && introduction === paperInstructions;
+  }
+
+  private getHtmlText(html: string): string {
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    return (container.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
+  formatInstructionLabel(label: string): string {
+    return label.startsWith('(') ? label : `${label}.`;
   }
 
   // PDF Download functionality

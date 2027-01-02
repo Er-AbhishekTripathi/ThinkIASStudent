@@ -7,11 +7,12 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../../../environment/environment';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { LanguageService } from '../../i18n/language.service';
+import { RichViewComponent } from '../../../rich-editor/rich-view.component';
 
 @Component({
   selector: 'app-test-series-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, RichViewComponent],
   templateUrl: './test-series-schedule.component.html',
   styleUrl: './test-series-schedule.component.css'
 })
@@ -49,7 +50,11 @@ export class TestSeriesScheduleComponent implements OnInit, OnDestroy {
   }
   seriesText(item:any, field:'name'|'description'|'intro'):string {
     const hindi = item?.[`${field}Hi`] ?? item?.[`${field}Hindi`];
-    return this.language.content(item?.[field], hindi);
+    const content = this.language.content(item?.[field], hindi);
+    if (field !== 'intro') return content;
+    const questionCount = item?.testDates?.find((slot: any) => Array.isArray(slot?.exam?.questionUids))
+      ?.exam?.questionUids?.length ?? 0;
+    return content.replace(/\{\{questionCount\}\}/g, String(questionCount));
   }
   testTitle(test:any):string {
     return this.language.content(test?.exam?.title, test?.exam?.titleHi ?? test?.exam?.titleHindi);

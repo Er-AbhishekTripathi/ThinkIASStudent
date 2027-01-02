@@ -6,6 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { Test, TestService } from '../../../shared/services/test.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { LanguageService } from '../../../shared/i18n/language.service';
+import { RichViewComponent } from '../../../rich-editor/rich-view.component';
 import { AuthService } from '../../../shared/services/auth.service';
 import { environment } from '../../../../environment/environment';
 
@@ -65,7 +67,7 @@ interface TestHubTest extends Test {
 @Component({
   selector: 'app-test-hub',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, MatIconModule, TranslatePipe, RichViewComponent],
   templateUrl: './test-hub.component.html',
   styleUrl: './test-hub.component.css'
 })
@@ -74,6 +76,7 @@ export class TestHubComponent implements OnInit, OnDestroy {
   private readonly testService = inject(TestService);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly language = inject(LanguageService);
   readonly currentUser = this.authService.currentUser;
 
   readonly heroEyebrow = computed(() => {
@@ -146,6 +149,13 @@ export class TestHubComponent implements OnInit, OnDestroy {
     return this.series()
       .filter(item => item.stage === stage)
       .sort((first, second) => new Date(first.startDate).getTime() - new Date(second.startDate).getTime());
+  }
+
+  seriesIntroduction(item: StudentTestSeries): string {
+    const content = this.language.content(item.intro, item.introHi);
+    const questionCount = item.testDates.find(slot => Array.isArray(slot.exam?.questionUids))
+      ?.exam?.questionUids?.length ?? 0;
+    return content.replace(/\{\{questionCount\}\}/g, String(questionCount));
   }
 
   testRoute(stage: ExamStage): string {

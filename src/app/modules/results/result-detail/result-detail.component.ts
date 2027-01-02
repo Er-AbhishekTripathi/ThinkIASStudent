@@ -1047,7 +1047,9 @@ export class ResultDetailComponent implements OnInit, AfterViewInit, OnDestroy {
     const languageIntroduction = isHindi
       ? res.test.introPageHi || (typeof rawIntroduction === 'string' ? '' : rawIntroduction?.hindi) || englishIntroduction
       : englishIntroduction;
-    const introduction = this.formatIntroductionForPrint(sanitizeHtml(languageIntroduction));
+    const questionCount = res.test.questions.length;
+    const introductionWithQuestionCount = languageIntroduction.replace(/\{\{questionCount\}\}/g, String(questionCount));
+    const introduction = this.formatIntroductionForPrint(sanitizeHtml(introductionWithQuestionCount));
     const savedIntroFontSize = Number(res.test.introFontSize);
     const introFontSize = [14, 16, 18, 20, 22, 24, 28].includes(savedIntroFontSize)
       ? savedIntroFontSize

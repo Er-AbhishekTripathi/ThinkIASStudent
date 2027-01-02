@@ -57,7 +57,7 @@
 <summary>{{'Introduction' | t}} <i class="fas fa-chevron-down">
 </i>
 </summary>
-<p class="intro">{{seriesText(item, 'intro')}}</p>
+<div class="intro"><app-rich-view [html]="seriesText(item, 'intro')"></app-rich-view></div>
 </details>
 <ul class="exam-list">
 <li *ngFor="let test of item.testDates" [class.today]="isToday(test)">
